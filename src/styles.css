@@ -1,1 +1,38 @@
-/* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --color-cta: #ff6b35;
+  --color-background: #ffffff;
+  --color-navbar: #004e89;
+  --color-card-soft: #f7c59f;
+  --color-link: #1a659e;
+  --color-text-dark: #1a1a1a;
+}
+
+html,
+body {
+  height: 100%;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text-dark);
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  color: var(--color-link);
+}
+
+::selection {
+  background: rgba(255, 107, 53, 0.2);
+}

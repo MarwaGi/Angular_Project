@@ -1,0 +1,258 @@
+/* ============================================================
+   PAGE
+   ============================================================ */
+.register-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e8edf5 0%, #f5f0eb 100%);
+  padding: 16px;
+  font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+/* ============================================================
+   CARD
+   ============================================================ */
+.register-card {
+  width: min(1120px, 97vw);
+  height: min(820px, 97vh);
+  display: flex;
+  overflow: hidden;
+  border-radius: 18px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.16);
+  background: #ffffff;
+}
+
+/* ============================================================
+   LEFT PANEL
+   ============================================================ */
+.visual-panel {
+  width: 45%;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.hero-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+/* ============================================================
+   RIGHT PANEL
+   ============================================================ */
+.form-panel {
+  width: 55%;
+  padding: 12px 48px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow-y: hidden;
+  background: #ffffff;
+}
+
+/* ============================================================
+   BRAND BLOCK — logo propre sans carré
+   ============================================================ */
+.brand-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+/* Logo affiché proprement — fond transparent */
+.form-logo {
+  width: 180px;
+  height: 180px;
+  object-fit: contain;
+  margin-bottom: -6px;
+  /* PAS de background, PAS de border-radius, PAS de box-shadow */
+}
+
+/* ============================================================
+   FORM
+   ============================================================ */
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.input-wrapper {
+  position: relative;
+}
+
+.field-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: #7d8a9c;
+  pointer-events: none;
+}
+
+.field-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: currentColor;
+}
+
+.field-group label {
+  color: #1a1a1a;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.field-group input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px 0 42px;
+  border: 1.5px solid #dce3ed;
+  border-radius: 12px;
+  font-size: 1rem;
+  color: #1a1a1a;
+  background: #fbfcfe;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  box-sizing: border-box;
+  font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.field-group input::placeholder {
+  color: #a0aab8;
+}
+
+.field-group input:focus {
+  border-color: #FF6B35;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.13);
+}
+.error {
+  color: #e53e3e;
+  font-size: 0.72rem;
+  min-height: 0;
+  line-height: 1.15;
+  padding-left: 4px;
+}
+/* ============================================================
+   BOUTON — force couleur SportRush (override Material)
+   ============================================================ */
+.submit-btn {
+  width: 100%;
+  height: 48px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 12px;
+  background: #004E89 !important;
+  color: #ffffff !important;
+  font-size: 1.02rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 5px 12px rgba(0, 78, 137, 0.16);
+  font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.submit-btn:hover:not(:disabled) {
+  background: #003d6a !important;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(0, 78, 137, 0.2);
+}
+
+.submit-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.submit-btn:disabled {
+  opacity: 0.55 !important;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.google-btn {
+  width: 100%;
+  height: 44px;
+  margin-top: 0;
+  border: 1.5px solid #dce3ed;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1a1a1a;
+  font-size: 0.97rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.google-btn:hover {
+  border-color: #c6d2e2;
+  background: #f8fbff;
+  box-shadow: 0 3px 10px rgba(0, 78, 137, 0.1);
+}
+
+.google-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.google-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ============================================================
+   LOGIN LINK
+   ============================================================ */
+.login-link {
+  text-align: center;
+  margin-top: 8px;
+  padding-bottom: 0;
+  color: #1a1a1a;
+  font-size: 0.95rem;
+}
+
+.login-link a {
+  color: #004E89;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.login-link a:hover {
+  color: #FF6B35;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 860px) {
+  .register-card {
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+  }
+  .visual-panel { width: 100%; height: 200px; }
+  .form-panel { width: 100%; padding: 14px 18px 20px; }
+  .form-logo { width: 160px; height: 160px; margin-bottom: -4px; }
+}
