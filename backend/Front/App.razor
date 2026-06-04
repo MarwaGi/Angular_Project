@@ -1,0 +1,48 @@
+﻿@using Front.Layout
+@using Microsoft.AspNetCore.Components.Authorization
+@inject NavigationManager Navigation
+
+<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(Program).Assembly">
+        <Found Context="routeData">
+
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+
+                <NotAuthorized>
+                    <AuthorizeView Context="innerContext">
+                        <Authorized>
+                            <PageTitle>Accès Refusé</PageTitle>
+                            <LayoutView Layout="@typeof(MainLayout)">
+                                <div class="container mt-5">
+                                    <div class="alert alert-danger" role="alert">
+                                        <h4>Accès Refusé</h4>
+                                        <p>Vous êtes connecté, mais vous n'avez pas l'autorisation nécessaire pour accéder à cette page.</p>
+                                    </div>
+                                </div>
+                            </LayoutView>
+                        </Authorized>
+                        <NotAuthorized>
+                            @{
+                                Navigation.NavigateTo("/login");
+                            }
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </NotAuthorized>
+
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+
+        <NotFound>
+            <PageTitle>Page non trouvée</PageTitle>
+            <LayoutView Layout="@typeof(MainLayout)">
+                <div class="container mt-5">
+                    <div class="alert alert-warning" role="alert">
+                        <h4>Erreur 404</h4>
+                        <p>Désolé, cette page n'existe pas.</p>
+                    </div>
+                </div>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>

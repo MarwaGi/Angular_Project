@@ -1,0 +1,336 @@
+﻿@page "/admin/events"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+
+@using Front.Services
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+
+@inject EventService EventService
+@inject IJSRuntime JS
+
+@using EventVM = Front.Services.EventService.EventVM
+@using EventCreationVM = Front.Services.EventService.EventCreationVM
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Event Management</h1>
+        <p class="page-subtitle">Create, edit and delete events</p>
+    </div>
+    <button class="btn btn-primary" @onclick="OpenCreateModal">
+        <i class="fas fa-plus"></i>
+        <span>Create Event</span>
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-error">
+        <span>@errorMessage</span>
+        <button class="btn btn-sm btn-secondary" style="margin-left: auto;" @onclick="LoadEvents">Retry</button>
+    </div>
+}
+
+@if (events == null)
+{
+    <div class="loading-container">
+        <div class="spinner-large"></div>
+        <p>Loading events...</p>
+    </div>
+}
+else if (!events.Any())
+{
+    <div class="empty-state">
+        <h3>No events available</h3>
+        <p>Start by creating a new event</p>
+        <button class="btn btn-primary" @onclick="OpenCreateModal">Create Event</button>
+    </div>
+}
+else
+{
+    <div class="events-grid">
+        @foreach (var ev in events)
+        {
+            <div class="event-card">
+                <div class="event-card-header">
+                    <div class="event-date-badge">
+                        <div class="event-day">@ev.DateTime.Day</div>
+                        <div class="event-month">@ev.DateTime.ToString("MMM")</div>
+                    </div>
+                    <span class="event-status-badge status-upcoming">@GetStatus(ev.DateTime)</span>
+                </div>
+
+                @if (!string.IsNullOrEmpty(ev.PosterUrl))
+                {
+                    <div class="event-poster">
+                        <img src="@ev.PosterUrl" alt="@ev.Title" />
+                    </div>
+                }
+
+                <div class="event-card-body">
+                    <h3 class="event-title">@ev.Title</h3>
+                    <div class="event-info-row">📍 <span>@ev.Location</span></div>
+                    <div class="event-info-row">🕒 <span>@ev.DateTime.ToString("dd/MM/yyyy HH:mm")</span></div>
+                    <div class="event-info-row">🏃‍♂️ <span>@ev.DistanceKm km (@ev.Type)</span></div>
+                </div>
+
+                <div class="event-card-footer">
+                    <button class="btn-icon btn-icon-primary" title="Edit" @onclick="() => OpenEditModal(ev)">
+                        <i class="fas fa-pencil-alt"></i>
+                    </button>
+                    <button class="btn-icon btn-icon-danger" title="Delete" @onclick="() => ConfirmDelete(ev.Id)">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (showEventModal)
+{
+    <div class="modal-overlay" @onclick="HandleOverlayClick">
+        <div class="modal-dialog" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h3>@(isEditMode ? "Edit Event" : "Create Event")</h3>
+                <button type="button" class="modal-close" @onclick="CloseEventModal">×</button>
+            </div>
+
+            <EditForm Model="@eventModel" OnValidSubmit="HandleEventSubmit">
+                <DataAnnotationsValidator />
+                <div class="modal-body">
+
+                    @if (!string.IsNullOrEmpty(formError))
+                    {
+                        <div class="alert alert-error" style="margin-bottom: 15px;">
+                            <span>@formError</span>
+                        </div>
+                    }
+
+                    <div class="form-group">
+                        <label>Title*</label>
+                        <InputText @bind-Value="eventModel.Title" class="form-control" placeholder="Ex: Tunis Marathon 2025" />
+                        <ValidationMessage For="@(() => eventModel.Title)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description</label>
+                        <InputTextArea @bind-Value="eventModel.Description" class="form-control" rows="4" placeholder="Describe the event..." />
+                        <ValidationMessage For="@(() => eventModel.Description)" />
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>Location</label>
+                            <InputText @bind-Value="eventModel.Location" class="form-control" placeholder="Ex: Tunis, Tunisia" />
+                            <ValidationMessage For="@(() => eventModel.Location)" />
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>Type (Marathon, 10K, etc.)</label>
+                            <InputText @bind-Value="eventModel.Type" class="form-control" placeholder="Ex: Marathon, 10K, Trail" />
+                            <ValidationMessage For="@(() => eventModel.Type)" />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>Date & Time*</label>
+                            <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="eventModel.DateTime" class="form-control" />
+                            <ValidationMessage For="@(() => eventModel.DateTime)" />
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>Distance (km)*</label>
+                            <InputNumber @bind-Value="eventModel.DistanceKm" class="form-control" step="0.1" />
+                            <ValidationMessage For="@(() => eventModel.DistanceKm)" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Poster Image</label>
+                        <div class="image-upload-container">
+                            <InputFile OnChange="HandleImageSelected" accept="image/*" class="file-input" id="poster-upload" />
+                            <label for="poster-upload" class="file-input-label">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <span>@(selectedFileName ?? "Choose an image")</span>
+                            </label>
+
+                            @if (isUploadingImage)
+                            {
+                                <div class="upload-progress">
+                                    <span class="spinner-small"></span>
+                                    <span>Uploading...</span>
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrEmpty(imagePreview))
+                            {
+                                <div class="image-preview">
+                                    <img src="@imagePreview" alt="Preview" />
+                                    <button type="button" class="btn-remove-image" @onclick="RemoveImage">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                        <small class="form-text">Accepted formats: JPG, PNG, GIF (Max 5MB)</small>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseEventModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" disabled="@(isSubmitting || isUploadingImage)">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-small" style="margin-right: 8px;"></span>
+                        }
+                        @(isEditMode ? "Save" : "Create")
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+
+
+
+@code {
+    private List<EventVM>? events;
+    private string errorMessage = "";
+    private bool showEventModal = false;
+    private bool isEditMode = false;
+    private bool isSubmitting = false;
+    private bool isUploadingImage = false;
+    private string formError = "";
+    private string? selectedFileName;
+    private string? imagePreview;
+    private IBrowserFile? selectedFile;
+    private EventCreationVM eventModel = new EventCreationVM
+    {
+        DateTime = DateTime.Now.AddDays(1).Date.AddHours(10),
+        DistanceKm = 5.0m,
+        Title = "",
+    };
+    private int eventToEditId = 0;
+
+    protected override async Task OnInitializedAsync() => await LoadEvents();
+
+    private async Task LoadEvents()
+    {
+        errorMessage = "";
+        try { events = await EventService.GetEvents(); }
+        catch (Exception ex) { errorMessage = ex.Message; }
+    }
+
+    private string GetStatus(DateTime date) => date > DateTime.Now ? "À venir" : "Terminé";
+
+    private void OpenCreateModal()
+    {
+        isEditMode = false;
+        eventModel = new EventCreationVM
+        {
+            DateTime = DateTime.Now.AddDays(1).Date.AddHours(10),
+            DistanceKm = 5.0m,
+            Title = "",
+            Description = "",
+            Type = "",
+            Location = "",
+            Poster = ""
+        };
+        selectedFileName = null; imagePreview = null; selectedFile = null; formError = string.Empty;
+        showEventModal = true;
+    }
+
+    private void OpenEditModal(EventVM ev)
+    {
+        isEditMode = true; eventToEditId = ev.Id;
+        eventModel = new EventCreationVM
+        {
+            Title = ev.Title,
+            Description = ev.Description,
+            Type = ev.Type,
+            Location = ev.Location,
+            DateTime = ev.DateTime,
+            DistanceKm = ev.DistanceKm,
+            Poster = ev.Poster
+        };
+        // ✅ Utiliser PosterUrl pour l'aperçu en mode édition
+        imagePreview = ev.PosterUrl;
+        selectedFileName = null;
+        selectedFile = null;
+        formError = string.Empty;
+        showEventModal = true;
+    }
+
+    private void CloseEventModal() => showEventModal = isSubmitting = isUploadingImage = false;
+
+    private void HandleOverlayClick(MouseEventArgs e) => CloseEventModal();
+
+    private async Task HandleImageSelected(InputFileChangeEventArgs e)
+    {
+        selectedFile = e.File;
+        if (selectedFile == null) return;
+        if (selectedFile.Size > 5 * 1024 * 1024) { formError = "L'image ne doit pas dépasser 5MB"; return; }
+        if (!selectedFile.ContentType.StartsWith("image/")) { formError = "Veuillez sélectionner une image valide"; return; }
+
+        isUploadingImage = true; selectedFileName = selectedFile.Name; formError = string.Empty;
+        try
+        {
+            using var stream = selectedFile.OpenReadStream(5 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var base64String = Convert.ToBase64String(ms.ToArray());
+            imagePreview = $"data:{selectedFile.ContentType};base64,{base64String}";
+        }
+        finally { isUploadingImage = false; }
+    }
+
+    private void RemoveImage() => selectedFileName = imagePreview = null;
+
+    private async Task HandleEventSubmit()
+    {
+        if (isSubmitting) return; isSubmitting = true; formError = string.Empty;
+        try
+        {
+            var content = new MultipartFormDataContent();
+            content.Add(new StringContent(eventModel.Title ?? ""), "Title");
+            content.Add(new StringContent(eventModel.Description ?? ""), "Description");
+            content.Add(new StringContent(eventModel.Type ?? ""), "Type");
+            content.Add(new StringContent(eventModel.Location ?? ""), "Location");
+            content.Add(new StringContent(eventModel.DateTime.ToString("o")), "DateTime");
+            content.Add(new StringContent(eventModel.DistanceKm.ToString()), "DistanceKm");
+
+            if (selectedFile != null)
+            {
+                var streamContent = new StreamContent(selectedFile.OpenReadStream(5 * 1024 * 1024));
+                streamContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(selectedFile.ContentType);
+                content.Add(streamContent, "PosterFile", selectedFile.Name);
+            }
+
+            if (isEditMode) await EventService.UpdateEventMultipart(eventToEditId, content);
+            else await EventService.CreateEventMultipart(content);
+
+            CloseEventModal();
+            await LoadEvents();
+        }
+        catch (Exception ex) { formError = ex.Message; }
+        finally { isSubmitting = false; }
+    }
+
+    private async Task ConfirmDelete(int id)
+    {
+        var eventTitle = events?.FirstOrDefault(e => e.Id == id)?.Title ?? "cet événement";
+        var ok = await JS.InvokeAsync<bool>("confirm", $"Êtes-vous sûr de vouloir supprimer {eventTitle} ? Cette action est irréversible.");
+        if (!ok) return;
+        await DeleteEvent(id);
+    }
+
+    private async Task DeleteEvent(int id)
+    {
+        errorMessage = string.Empty;
+        try { await EventService.DeleteEvent(id); await LoadEvents(); }
+        catch (Exception ex) { errorMessage = $"Erreur lors de la suppression: {ex.Message}"; }
+    }
+}

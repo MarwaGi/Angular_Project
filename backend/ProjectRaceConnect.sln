@@ -1,0 +1,37 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36511.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RaceConnect", "RaceConnect\RaceConnect.csproj", "{53B73212-7950-4853-A26D-1796C782129B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "metiers", "metiers\metiers.csproj", "{F6E07C98-92F4-4833-BFC2-71191AB28043}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Front", "Front\Front.csproj", "{36729231-1316-4D91-A660-A6185DD01602}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{53B73212-7950-4853-A26D-1796C782129B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{53B73212-7950-4853-A26D-1796C782129B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{53B73212-7950-4853-A26D-1796C782129B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{53B73212-7950-4853-A26D-1796C782129B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F6E07C98-92F4-4833-BFC2-71191AB28043}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F6E07C98-92F4-4833-BFC2-71191AB28043}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F6E07C98-92F4-4833-BFC2-71191AB28043}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F6E07C98-92F4-4833-BFC2-71191AB28043}.Release|Any CPU.Build.0 = Release|Any CPU
+		{36729231-1316-4D91-A660-A6185DD01602}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{36729231-1316-4D91-A660-A6185DD01602}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{36729231-1316-4D91-A660-A6185DD01602}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{36729231-1316-4D91-A660-A6185DD01602}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {3BA5C110-15F7-4995-BCBE-06865A1F4850}
+	EndGlobalSection
+EndGlobal

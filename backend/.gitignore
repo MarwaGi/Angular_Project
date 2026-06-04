@@ -1,0 +1,9 @@
+## .NET Backend - fichiers à ignorer
+**/bin/
+**/obj/
+**/.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.DS_Store

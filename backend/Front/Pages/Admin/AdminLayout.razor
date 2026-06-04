@@ -1,0 +1,224 @@
+﻿@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<link href="css/admin.css" rel="stylesheet" />
+
+<div class="admin-layout-container">
+    <div class="admin-sidebar">
+        <div class="sidebar-header">
+            <img src="Logo.jpg" alt="RaceConnect Logo" class="sidebar-logo" />
+        </div>
+
+        <nav class="sidebar-nav">
+            <NavLink class="nav-link" href="/admin" Match="NavLinkMatch.All">
+                <span class="oi oi-dashboard"></span>
+                <span>Dashboard</span>
+            </NavLink>
+
+            <NavLink class="nav-link" href="/admin/events">
+                <span class="oi oi-calendar"></span>
+                <span>Events</span>
+            </NavLink>
+
+            <NavLink class="nav-link" href="/admin/users">
+                <span class="oi oi-people"></span>
+                <span>Users</span>
+            </NavLink>
+
+            <NavLink class="nav-link" href="/admin/registrations">
+                <span class="oi oi-list"></span>
+                <span>Registrations</span>
+            </NavLink>
+
+            <NavLink class="nav-link" href="/admin/all-results">
+                <span class="oi oi-trophy"></span>
+                <span>Results</span>
+            </NavLink>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button class="btn w-100" @onclick="HandleLogout">
+                <span class="oi oi-account-logout"></span>
+                <span>Logout</span>
+            </button>
+        </div>
+    </div>
+
+    <main class="admin-main-content">
+        <div class="main-header">
+            <div class="d-flex justify-content-between align-items-center w-100">
+                <h1>Dashboard</h1>
+
+                <div class="user-profile-container">
+                    <div class="user-profile-trigger @(showDropdown ? "active" : "")"
+                         @onclick="ToggleDropdown">
+                        <div class="user-avatar">
+                            @if (!string.IsNullOrEmpty(userPhoto))
+                            {
+                                <img src="@userPhoto" alt="User Photo" />
+                            }
+                            else
+                            {
+                                <span>@GetUserInitials()</span>
+                            }
+                        </div>
+
+                        <div class="user-info">
+                            <div class="user-name">@userName</div>
+                            <div class="user-role">@userRole</div>
+                        </div>
+
+                        <svg class="dropdown-icon" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                            <path d="M5 7.5l5 5 5-5"
+                                  stroke="currentColor"
+                                  stroke-width="2"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round" />
+                        </svg>
+                    </div>
+
+                    @if (showDropdown)
+                    {
+                        <div class="user-dropdown-menu show" @onclick:stopPropagation="true">
+                            <div class="dropdown-header">
+                                <div class="user-name">@userName</div>
+                                <div class="user-email">@userEmail</div>
+                            </div>
+
+                            <div class="dropdown-body">
+                                <a href="/admin/profile" class="dropdown-item">
+                                    <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                                        <path d="M10 10a3.333 3.333 0 100-6.667 3.333 3.333 0 000 6.667z
+                                                     M10 11.667c-4.167 0-7.5 2.083-7.5 4.166v1.667h15v-1.667
+                                                     c0-2.083-3.333-4.166-7.5-4.166z"
+                                              stroke="currentColor"
+                                              stroke-width="1.5"
+                                              stroke-linecap="round"
+                                              stroke-linejoin="round" />
+                                    </svg>
+                                    <span>My Profile</span>
+                                </a>
+
+                                <a href="/admin/settings" class="dropdown-item">
+                                    <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                                        <path d="M10 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"
+                                              stroke="currentColor"
+                                              stroke-width="1.5"
+                                              stroke-linecap="round"
+                                              stroke-linejoin="round" />
+                                        <path d="M16.167 12.5a1.375 1.375 0 00.275 1.517l.05.05
+                                                     a1.667 1.667 0 11-2.359 2.358l-.05-.05
+                                                     a1.375 1.375 0 00-1.516-.275
+                                                     a1.375 1.375 0 00-.834 1.258v.142
+                                                     a1.667 1.667 0 01-3.333 0v-.075
+                                                     a1.375 1.375 0 00-.9-1.258
+                                                     a1.375 1.375 0 00-1.517.275l-.05.05
+                                                     a1.667 1.667 0 11-2.358-2.358l.05-.05
+                                                     a1.375 1.375 0 00.275-1.517
+                                                     a1.375 1.375 0 00-1.258-.834h-.142
+                                                     a1.667 1.667 0 010-3.333h.075
+                                                     a1.375 1.375 0 001.258-.9
+                                                     a1.375 1.375 0 00-.275-1.517l-.05-.05
+                                                     a1.667 1.667 0 112.358-2.358l.05.05
+                                                     a1.375 1.375 0 001.517.275h.067
+                                                     a1.375 1.375 0 00.833-1.258v-.142
+                                                     a1.667 1.667 0 013.333 0v.075
+                                                     a1.375 1.375 0 00.834 1.258
+                                                     a1.375 1.375 0 001.516-.275l.05-.05
+                                                     a1.667 1.667 0 112.359 2.358l-.05.05
+                                                     a1.375 1.375 0 00-.275 1.517v.067
+                                                     a1.375 1.375 0 001.258.833h.142
+                                                     a1.667 1.667 0 010 3.333h-.075
+                                                     a1.375 1.375 0 00-1.258.834z"
+                                              stroke="currentColor"
+                                              stroke-width="1.5"
+                                              stroke-linecap="round"
+                                              stroke-linejoin="round" />
+                                    </svg>
+                                    <span>Settings</span>
+                                </a>
+
+                                <div class="dropdown-item logout" @onclick="HandleLogout">
+                                    <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                                        <path d="M7.5 17.5h-4.167a.833.833 0 01-.833-.833V3.333
+                                                     a.833.833 0 01.833-.833H7.5
+                                                     M13.333 14.167L17.5 10l-4.167-4.167
+                                                     M17.5 10h-10"
+                                              stroke="currentColor"
+                                              stroke-width="1.5"
+                                              stroke-linecap="round"
+                                              stroke-linejoin="round" />
+                                    </svg>
+                                    <span>Logout</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="main-body">
+            @Body
+        </div>
+    </main>
+</div>
+
+@code {
+    private bool showDropdown = false;
+    private string userName = "Admin User";
+    private string userEmail = "admin@raceconnect.com";
+    private string userRole = "Administrator";
+    private string userPhoto = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // TODO: Retrieve user information from localStorage or API
+    }
+
+    private void ToggleDropdown()
+    {
+        showDropdown = !showDropdown;
+    }
+
+    private string GetUserInitials()
+    {
+        if (string.IsNullOrEmpty(userName))
+            return "AD";
+
+        var parts = userName.Split(' ');
+        if (parts.Length >= 2)
+            return $"{parts[0][0]}{parts[1][0]}".ToUpper();
+
+        return userName.Length >= 2
+            ? userName.Substring(0, 2).ToUpper()
+            : userName.ToUpper();
+    }
+
+    private async Task HandleLogout()
+    {
+        await JS.InvokeVoidAsync("localStorage.removeItem", "authToken");
+        await JS.InvokeVoidAsync("localStorage.removeItem", "userRole");
+        await JS.InvokeVoidAsync("localStorage.removeItem", "userName");
+        Navigation.NavigateTo("/login", true);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("eval", @"
+                document.addEventListener('click', function(e) {
+                    const dropdown = document.querySelector('.user-profile-container');
+                    if (dropdown && !dropdown.contains(e.target)) {
+                        const menu = document.querySelector('.user-dropdown-menu');
+                        if (menu && menu.classList.contains('show')) {
+                            menu.classList.remove('show');
+                        }
+                    }
+                });
+            ");
+        }
+    }
+}

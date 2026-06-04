@@ -1,0 +1,338 @@
+﻿@page "/participant/my-registrations"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Participant")]
+@layout ParticipantLayout
+
+@using Front.Services
+@inject RegistrationService RegistrationService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>My Registrations - RaceConnect</PageTitle>
+
+<div class="content-container">
+    <div class="page-header-modern">
+        <div>
+            <h1><i class="fas fa-clipboard-list"></i> My Registrations</h1>
+            <p>Manage your event registrations</p>
+        </div>
+        <button class="btn btn-primary" @onclick='() => Navigation.NavigateTo("/participant/events")'>
+            <i class="fas fa-plus"></i>
+            Discover Events
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span>@errorMessage</span>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(successMessage))
+    {
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle"></i>
+            <span>@successMessage</span>
+            <button class="btn-close-alert" @onclick="() => successMessage = string.Empty">×</button>
+        </div>
+    }
+
+    @if (registrations == null)
+    {
+        <div class="loading-section">
+            <div class="spinner-large"></div>
+            <p>Loading your registrations...</p>
+        </div>
+    }
+    else if (!registrations.Any())
+    {
+        <div class="empty-section">
+            <i class="fas fa-inbox"></i>
+            <h3>No Registrations</h3>
+            <p>You are not registered for any events yet</p>
+            <button class="btn btn-primary" @onclick='() => Navigation.NavigateTo("/participant/events")'>
+                <i class="fas fa-search"></i>
+                Discover Events
+            </button>
+        </div>
+    }
+    else
+    {
+        <!-- STATS CARDS -->
+        <div class="my-registrations-stats">
+            <div class="stat-card-mini">
+                <div class="stat-icon-mini purple">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <div>
+                    <div class="stat-value-mini">@registrations.Count</div>
+                    <div class="stat-label-mini">Total Registrations</div>
+                </div>
+            </div>
+
+            <div class="stat-card-mini">
+                <div class="stat-icon-mini green">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div>
+                    <div class="stat-value-mini">@registrations.Count(r => r.Status == "Confirmed")</div>
+                    <div class="stat-label-mini">Confirmed</div>
+                </div>
+            </div>
+
+            <div class="stat-card-mini">
+                <div class="stat-icon-mini orange">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div>
+                    <div class="stat-value-mini">@registrations.Count(r => r.Status == "Pending")</div>
+                    <div class="stat-label-mini">Pending</div>
+                </div>
+            </div>
+
+            <div class="stat-card-mini">
+                <div class="stat-icon-mini blue">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div>
+                    <div class="stat-value-mini">@registrations.Count(r => r.IsUpcoming)</div>
+                    <div class="stat-label-mini">Upcoming</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- UPCOMING REGISTRATIONS -->
+        @if (registrations.Any(r => r.IsUpcoming))
+        {
+            <div class="registrations-section">
+                <div class="section-header-custom">
+                    <h2><i class="fas fa-calendar-alt"></i> Upcoming Events</h2>
+                    <span class="count-badge">@registrations.Count(r => r.IsUpcoming)</span>
+                </div>
+
+                <div class="registrations-grid">
+                    @foreach (var reg in registrations.Where(r => r.IsUpcoming).OrderBy(r => r.Event?.DateTime))
+                    {
+                        <div class="registration-card @(reg.Status == "Confirmed" ? "confirmed" : "pending")">
+                            <div class="registration-header-image">
+                                @if (!string.IsNullOrEmpty(reg.Event?.PosterUrl))
+                                {
+                                    <img src="@reg.Event.PosterUrl" alt="@reg.Event.Title" />
+                                }
+                                else
+                                {
+                                    <div class="image-placeholder">
+                                        <i class="fas fa-calendar"></i>
+                                    </div>
+                                }
+                                <div class="bib-badge-large">
+                                    <span class="bib-label">Bib</span>
+                                    <span class="bib-number">@reg.BibNumber</span>
+                                </div>
+                            </div>
+
+                            <div class="registration-body">
+                                <div class="event-date-badge">
+                                    <div class="date-day">@reg.Event?.DateTime.Day</div>
+                                    <div class="date-month">@reg.Event?.DateTime.ToString("MMM")</div>
+                                    <div class="date-year">@reg.Event?.DateTime.Year</div>
+                                </div>
+
+                                <div class="registration-details">
+                                    <h3 class="event-title-card">@reg.Event?.Title</h3>
+
+                                    <div class="event-meta-grid">
+                                        <div class="meta-item">
+                                            <i class="fas fa-map-marker-alt"></i>
+                                            <span>@reg.Event?.Location</span>
+                                        </div>
+                                        <div class="meta-item">
+                                            <i class="fas fa-clock"></i>
+                                            <span>@reg.Event?.DateTime.ToString("HH:mm")</span>
+                                        </div>
+                                        <div class="meta-item">
+                                            <i class="fas fa-route"></i>
+                                            <span>@reg.Event?.DistanceKm km</span>
+                                        </div>
+                                        <div class="meta-item">
+                                            <i class="fas fa-tag"></i>
+                                            <span>@reg.Event?.Type</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="registration-status-row">
+                                        <span class="status-badge-large status-@reg.Status.ToLower()">
+                                            @GetStatusIcon(reg.Status)
+                                            <span>@GetStatusText(reg.Status)</span>
+                                        </span>
+                                        <span class="registration-date-text">
+                                            <i class="fas fa-calendar-plus"></i>
+                                            Registered on @reg.RegisteredAt.ToString("dd/MM/yyyy")
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="registration-footer">
+                                <button class="btn btn-secondary btn-block" @onclick='() => Navigation.NavigateTo($"/participant/events/{reg.EventId}")'>
+                                    <i class="fas fa-info-circle"></i>
+                                    Event Details
+                                </button>
+                                @if (reg.Status == "Pending" || reg.Status == "Confirmed")
+                                {
+                                    <button class="btn btn-danger btn-block" @onclick="() => ConfirmCancelRegistration(reg)">
+                                        <i class="fas fa-times"></i>
+                                        Cancel Registration
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- PAST REGISTRATIONS -->
+        @if (registrations.Any(r => !r.IsUpcoming))
+        {
+            <div class="registrations-section">
+                <div class="section-header-custom">
+                    <h2><i class="fas fa-history"></i> Past Events</h2>
+                    <span class="count-badge">@registrations.Count(r => !r.IsUpcoming)</span>
+                </div>
+
+                <div class="registrations-grid">
+                    @foreach (var reg in registrations.Where(r => !r.IsUpcoming).OrderByDescending(r => r.Event?.DateTime))
+                    {
+                        <div class="registration-card past">
+                            <div class="registration-header-image">
+                                @if (!string.IsNullOrEmpty(reg.Event?.PosterUrl))
+                                {
+                                    <img src="@reg.Event.PosterUrl" alt="@reg.Event.Title" />
+                                }
+                                else
+                                {
+                                    <div class="image-placeholder">
+                                        <i class="fas fa-calendar"></i>
+                                    </div>
+                                }
+                                <div class="bib-badge-large past">
+                                    <span class="bib-label">Bib</span>
+                                    <span class="bib-number">@reg.BibNumber</span>
+                                </div>
+                            </div>
+
+                            <div class="registration-body">
+                                <div class="event-date-badge past">
+                                    <div class="date-day">@reg.Event?.DateTime.Day</div>
+                                    <div class="date-month">@reg.Event?.DateTime.ToString("MMM")</div>
+                                    <div class="date-year">@reg.Event?.DateTime.Year</div>
+                                </div>
+
+                                <div class="registration-details">
+                                    <h3 class="event-title-card">@reg.Event?.Title</h3>
+
+                                    <div class="event-meta-grid">
+                                        <div class="meta-item">
+                                            <i class="fas fa-map-marker-alt"></i>
+                                            <span>@reg.Event?.Location</span>
+                                        </div>
+                                        <div class="meta-item">
+                                            <i class="fas fa-route"></i>
+                                            <span>@reg.Event?.DistanceKm km</span>
+                                        </div>
+                                        <div class="meta-item">
+                                            <i class="fas fa-tag"></i>
+                                            <span>@reg.Event?.Type</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="registration-status-row">
+                                        <span class="status-badge-large status-past">
+                                            <i class="fas fa-flag-checkered"></i>
+                                            <span>Event Finished</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="registration-footer">
+                                <button class="btn btn-primary btn-block" @onclick='() => Navigation.NavigateTo($"/participant/events/{reg.EventId}")'>
+                                    <i class="fas fa-trophy"></i>
+                                    View Results
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private List<RegistrationService.MyRegistrationVM>? registrations;
+    private string errorMessage = "";
+    private string successMessage = "";
+
+    protected override async Task OnInitializedAsync() => await LoadRegistrations();
+    private async Task LoadRegistrations()
+    {
+        errorMessage = "";
+
+        try
+        {
+            var response = await RegistrationService.GetMyRegistrations();
+            registrations = response.Registrations; 
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    private string GetStatusIcon(string status) => status switch
+    {
+        "Confirmed" => "✅",
+        "Pending" => "⏳",
+        "Cancelled" => "❌",
+        _ => "⏳"
+    };
+
+    private string GetStatusText(string status) => status switch
+    {
+        "Confirmed" => "Registration Confirmed",
+        "Pending" => "Pending Confirmation",
+        "Cancelled" => "Registration Cancelled",
+        _ => "Unknown Status"
+    };
+
+    private async Task ConfirmCancelRegistration(RegistrationService.MyRegistrationVM reg)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Are you sure you want to cancel your registration for '{reg.Event?.Title}'? This action is irreversible.");
+
+        if (!confirmed) return;
+
+        await CancelRegistration(reg);
+    }
+
+    private async Task CancelRegistration(RegistrationService.MyRegistrationVM reg)
+    {
+        errorMessage = "";
+        successMessage = "";
+
+        try
+        {
+            await RegistrationService.CancelRegistration(reg.Id);
+            successMessage = $"Your registration for '{reg.Event?.Title}' has been successfully cancelled.";
+            await LoadRegistrations();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Cancellation error: {ex.Message}";
+        }
+    }
+}

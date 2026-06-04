@@ -1,0 +1,408 @@
+﻿@page "/admin/registrations"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+@inject NavigationManager Nav
+@using Front.Services
+@inject RegistrationService RegistrationService
+@inject EventService EventService
+@inject IJSRuntime JS
+
+<PageTitle>Registrations Management - RaceConnect</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">📋 Registrations Management</h1>
+        <p class="page-subtitle">View and manage all event registrations</p>
+    </div>
+</div>
+
+@if (GetPendingCount() > 0)
+{
+    <div class="alert alert-warning" style="background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%); border-left: 4px solid #ff9800; animation: pulse 2s infinite;">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <i class="fas fa-clock" style="font-size: 24px; color: #ff9800;"></i>
+            <div style="flex: 1;">
+                <strong style="font-size: 16px;">⏳ @GetPendingCount() registration(s) pending confirmation</strong>
+                <div style="margin-top: 5px; font-size: 14px;">
+                    @foreach (var pending in GetPendingRegistrations())
+                    {
+                        <div style="margin-top: 3px;">
+                            <i class="fas fa-user"></i>
+                            <strong>@pending.Participant?.FullName</strong> wants to register
+                        </div>
+                    }
+                </div>
+            </div>
+            <button class="btn btn-warning" @onclick="() => ScrollToPending()">
+                <i class="fas fa-arrow-down"></i> View requests
+            </button>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-error">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span>@errorMessage</span>
+        <button class="btn btn-sm btn-secondary" style="margin-left: auto;" @onclick="LoadAllData">
+            Retry
+        </button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success">
+        <i class="fas fa-check-circle"></i>
+        <span>@successMessage</span>
+        <button class="btn-close-alert" @onclick="() => successMessage = string.Empty">×</button>
+    </div>
+}
+
+<!-- Filter by event -->
+<div class="filter-card">
+    <div class="filter-header">
+        <i class="fas fa-filter"></i>
+        <span>Filter by event</span>
+    </div>
+    <select class="event-select" @bind="selectedEventId" @bind:after="LoadRegistrations">
+        <option value="0">-- All events --</option>
+        @if (events != null)
+        {
+            @foreach (var ev in events)
+            {
+                var pendingCount = GetPendingCountForEvent(ev.Id);
+                <option value="@ev.Id">
+                    @ev.Title (@ev.DateTime.ToString("dd/MM/yyyy"))
+                    @if (pendingCount > 0)
+                    {
+                        @($" 🔔 {pendingCount} pending")
+                    }
+                </option>
+            }
+        }
+    </select>
+</div>
+
+@if (isLoading)
+{
+    <div class="loading-container">
+        <div class="spinner-large"></div>
+        <p>Loading registrations...</p>
+    </div>
+}
+else if (selectedEventId > 0 && registrationStats != null)
+{
+    <!-- Registration statistics -->
+    <div class="registrations-stats-row">
+        <div class="stat-card-small">
+            <div class="stat-icon-small purple"><i class="fas fa-users"></i></div>
+            <div>
+                <div class="stat-value-small">@registrationStats.TotalRegistrations</div>
+                <div class="stat-label-small">Total Registrations</div>
+            </div>
+        </div>
+
+        <div class="stat-card-small">
+            <div class="stat-icon-small green"><i class="fas fa-check-circle"></i></div>
+            <div>
+                <div class="stat-value-small">@registrationStats.ConfirmedRegistrations</div>
+                <div class="stat-label-small">Confirmed</div>
+            </div>
+        </div>
+
+        <div class="stat-card-small">
+            <div class="stat-icon-small red"><i class="fas fa-times-circle"></i></div>
+            <div>
+                <div class="stat-value-small">@registrationStats.CancelledRegistrations</div>
+                <div class="stat-label-small">Cancelled</div>
+            </div>
+        </div>
+
+        <div class="stat-card-small">
+            <div class="stat-icon-small orange"><i class="fas fa-percentage"></i></div>
+            <div>
+                <div class="stat-value-small">@GetConfirmationRate()%</div>
+                <div class="stat-label-small">Confirmation Rate</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Registrations table -->
+    <div class="registrations-table-card" id="registrations-table">
+        <div class="table-header">
+            <div class="table-title">
+                <i class="fas fa-list"></i>
+                <h3>Participants List</h3>
+            </div>
+
+            <div class="table-filters">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search..." @bind="searchQuery" @bind:event="oninput" />
+                </div>
+            </div>
+
+            <!-- Enter Results Button -->
+            <button class="btn btn-primary" style="margin-left:auto" @onclick="GoToResultPageWithSelection">
+                🕒 Enter Results
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="registrations-table">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" @onchange="ToggleAll" /></th>
+                        <th>Bib</th>
+                        <th>Participant</th>
+                        <th>Email / Phone</th>
+                        <th>Registration Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reg in GetFilteredRegistrations())
+                    {
+                        <tr class="@(reg.Status == "Pending" ? "pending-highlight" : "")">
+                            <td>
+                                <input type="checkbox"
+                                       @onchange="e => ToggleUser(reg.Participant.Id, e)"
+                                       checked="@selectedUsers.Contains(reg.Participant.Id)" />
+                            </td>
+                            <td>
+                                <div class="bib-number">
+                                    @if (reg.BibNumber > 0)
+                                    {
+                                        <i class="fas fa-hashtag"></i>
+                                        <span>@reg.BibNumber</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #999;">Not assigned</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="user-avatar-table">
+                                        @if (!string.IsNullOrEmpty(reg.Participant?.Photo))
+                                        {
+                                            <img src="@($"{API_BASE_URL}{reg.Participant.Photo}")"
+                                                 alt="@reg.Participant.FullName" />
+                                        }
+                                        else
+                                        {
+                                            <span>@GetInitials(reg.Participant?.FullName ?? "")</span>
+                                        }
+                                    </div>
+                                    <div class="user-info-table">
+                                        <span class="user-name-table">@reg.Participant?.FullName</span>
+                                        <span class="user-id-table">
+                                            ID: @reg.Participant?.Id.Substring(0, 8)
+                                        </span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="contact-cell">
+                                    <div class="contact-item">
+                                        <i class="fas fa-envelope"></i>@reg.Participant?.Email
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(reg.Participant?.PhoneNumber))
+                                    {
+                                        <div class="contact-item">
+                                            <i class="fas fa-phone"></i>@reg.Participant.PhoneNumber
+                                        </div>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="date-cell">
+                                    <i class="fas fa-calendar"></i>
+                                    @reg.RegisteredAt.ToString("dd/MM/yyyy HH:mm")
+                                </div>
+                            </td>
+                            <td>
+                                <span class="status-badge status-@reg.Status.ToLower()">
+                                    @GetStatusIcon(reg.Status) @GetStatusText(reg.Status)
+                                </span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    @if (reg.Status == "Pending")
+                                    {
+                                        <button class="btn-action btn-action-success"
+                                                @onclick="() => ConfirmRegistrationAction(reg)">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button class="btn-action btn-action-danger"
+                                                @onclick="() => ConfirmDeleteRegistration(reg)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    }
+                                    else if (reg.Status == "Confirmed")
+                                    {
+                                        <button class="btn-action btn-action-danger"
+                                                @onclick="() => ConfirmDeleteRegistration(reg)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #999;">No action</span>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+else
+{
+    <div class="empty-state">
+        <i class="fas fa-calendar-check"></i>
+        <h3>Select an event</h3>
+        <p>Please choose an event to view its registrations</p>
+    </div>
+}
+
+
+<style>
+    @@keyframes pulse {
+        0%, 100% {
+            opacity: 1
+        }
+
+        50% {
+            opacity: 0.9
+        }
+    }
+
+    .pending-highlight {
+        background-color: #fff9e6 !important;
+        border-left: 3px solid #ff9800;
+    }
+
+        .pending-highlight:hover {
+            background-color: #fff3d4 !important;
+        }
+
+    .status-badge.status-pending {
+        background: linear-gradient(135deg,#fff3cd 0%,#ffc107 100%);
+        color: #856404;
+        border: 1px solid #ffc107;
+    }
+</style>
+
+@code {
+    private const string API_BASE_URL = "http://localhost:5264";
+
+    private List<EventService.EventVM>? events;
+    private RegistrationService.RegistrationStatsResponse? registrationStats;
+
+    private int selectedEventId = 0;
+    private string errorMessage = "";
+    private string successMessage = "";
+    private string searchQuery = "";
+    private string statusFilter = "";
+    private bool isLoading = false;
+
+    private HashSet<string> selectedUsers = new(); // Id des participants sélectionnés
+    private bool selectAll = false;
+
+    protected override async Task OnInitializedAsync() => await LoadAllData();
+
+    private async Task LoadAllData()
+    {
+        errorMessage = "";
+        try { events = await EventService.GetEvents(); }
+        catch (Exception ex) { errorMessage = ex.Message; }
+    }
+
+    private async Task LoadRegistrations()
+    {
+        if (selectedEventId == 0) { registrationStats = null; return; }
+        isLoading = true; errorMessage = "";
+        try { registrationStats = await RegistrationService.GetEventRegistrations(selectedEventId); }
+        catch (Exception ex) { errorMessage = ex.Message; registrationStats = null; }
+        finally { isLoading = false; }
+    }
+
+    private IEnumerable<RegistrationService.RegistrationVM> GetFilteredRegistrations()
+    {
+        if (registrationStats == null) return Enumerable.Empty<RegistrationService.RegistrationVM>();
+        var filtered = registrationStats.Registrations.AsEnumerable();
+        if (!string.IsNullOrEmpty(searchQuery))
+            filtered = filtered.Where(r => r.Participant?.FullName.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) == true ||
+                                           r.Participant?.Email.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) == true ||
+                                           r.BibNumber.ToString().Contains(searchQuery));
+        if (!string.IsNullOrEmpty(statusFilter))
+            filtered = filtered.Where(r => r.Status == statusFilter);
+        return filtered.OrderBy(r => r.Status == "Pending" ? 0 : 1).ThenBy(r => r.RegisteredAt);
+    }
+
+    private int GetPendingCount() => registrationStats?.Registrations.Count(r => r.Status == "Pending") ?? 0;
+    private int GetPendingCountForEvent(int eventId) => 0;
+    private IEnumerable<RegistrationService.RegistrationVM> GetPendingRegistrations() => registrationStats?.Registrations.Where(r => r.Status == "Pending") ?? Enumerable.Empty<RegistrationService.RegistrationVM>();
+    private async Task ScrollToPending() { statusFilter = "Pending"; await JS.InvokeVoidAsync("document.getElementById('registrations-table')?.scrollIntoView", new { behavior = "smooth" }); }
+    private int GetConfirmationRate() => registrationStats?.TotalRegistrations > 0 ? (int)((registrationStats.ConfirmedRegistrations * 100.0) / registrationStats.TotalRegistrations) : 0;
+    private string GetInitials(string fullName) => string.IsNullOrEmpty(fullName) ? "??" : fullName.Split(' ').Length >= 2 ? $"{fullName.Split(' ')[0][0]}{fullName.Split(' ')[1][0]}".ToUpper() : fullName.Substring(0, Math.Min(2, fullName.Length)).ToUpper();
+    private string GetStatusIcon(string status) => status switch { "Confirmed" => "✅", "Cancelled" => "❌", "Pending" => "⏳", _ => "❓" };
+    private string GetStatusText(string status) => status switch { "Confirmed" => "Confirmée", "Cancelled" => "Annulée", "Pending" => "En attente", _ => status };
+
+    private async Task ConfirmRegistrationAction(RegistrationService.RegistrationVM reg)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"Confirmer l'inscription de {reg.Participant?.FullName} ?");
+        if (!confirmed) return;
+        errorMessage = "";
+        try { await RegistrationService.ConfirmRegistration(reg.Id); successMessage = $"✅ Inscription de {reg.Participant?.FullName} confirmée."; await LoadRegistrations(); }
+        catch (Exception ex) { errorMessage = ex.Message; }
+    }
+
+    private async Task ConfirmDeleteRegistration(RegistrationService.RegistrationVM reg)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"Supprimer l'inscription de {reg.Participant?.FullName} ?");
+        if (!confirmed) return;
+        errorMessage = "";
+        try { await RegistrationService.DeleteRegistration(reg.Id); successMessage = $"🗑️ Inscription de {reg.Participant?.FullName} supprimée."; await LoadRegistrations(); }
+        catch (Exception ex) { errorMessage = ex.Message; }
+    }
+
+    private void ToggleAll(ChangeEventArgs e)
+    {
+        selectAll = (bool)e.Value;
+        selectedUsers.Clear();
+        if (selectAll)
+            foreach (var r in registrationStats.Registrations)
+                selectedUsers.Add(r.Participant.Id);
+    }
+
+    private void ToggleUser(string participantId, ChangeEventArgs e)
+    {
+        if ((bool)e.Value) selectedUsers.Add(participantId);
+        else selectedUsers.Remove(participantId);
+    }
+
+    private void GoToResultPageWithSelection()
+    {
+        if (selectedUsers.Count == 0)
+        {
+            // pas de sélection → tous
+            Nav.NavigateTo($"/admin/resultats/{selectedEventId}");
+        }
+        else
+        {
+            // participants sélectionnés → transmettre via query string
+            var ids = string.Join(",", selectedUsers);
+            Nav.NavigateTo($"/admin/resultats/{selectedEventId}?users={ids}");
+        }
+    }
+}

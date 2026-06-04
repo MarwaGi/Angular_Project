@@ -1,0 +1,156 @@
+﻿@page "/login"
+@layout AuthLayout
+@inject NavigationManager Navigation
+@using System.ComponentModel.DataAnnotations
+@using Front.Services
+@inject AuthService AuthService
+@inject IJSRuntime JS
+@using Microsoft.AspNetCore.Components.Forms
+
+<PageTitle>Login - RaceConnect</PageTitle>
+
+<div class="auth-simple-container">
+    <div class="auth-simple-card">
+
+        <div class="auth-simple-header">
+            <div class="auth-simple-logo">
+                <img src="Logo.jpg" alt="RaceConnect Logo" class="logo-image" />
+            </div>
+            <h2 class="auth-simple-title">Log in to your account</h2>
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert-simple alert-error">
+                <svg class="alert-icon" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                    <path d="M10 0C4.48 0 0 4.48 0 10s4.48 10 10 10 10-4.48 10-10S15.52 0 10 0zm1 15H9v-2h2v2zm0-4H9V5h2v6z" fill="currentColor" />
+                </svg>
+                @errorMessage
+            </div>
+        }
+
+        <EditForm Model="loginModel" OnValidSubmit="HandleLogin" class="auth-simple-form">
+            <DataAnnotationsValidator />
+
+            <div class="form-simple-group">
+                <div class="input-with-icon">
+                    <InputText class="form-simple-input"
+                               @bind-Value="loginModel.Email"
+                               placeholder="Email or Username"
+                               autocomplete="email" />
+                </div>
+                <ValidationMessage For="@(() => loginModel.Email)" class="validation-simple" />
+            </div>
+
+            <div class="form-simple-group">
+                <div class="input-with-icon">
+                    <InputText class="form-simple-input"
+                               type="@(showPassword ? "text" : "password")"
+                               @bind-Value="loginModel.Password"
+                               placeholder="Password"
+                               autocomplete="current-password" />
+                    <button type="button"
+                            class="toggle-password"
+                            @onclick="TogglePassword"
+                            aria-label="Toggle password visibility">
+                        @(showPassword ? "Hide" : "Show")
+                    </button>
+                </div>
+                <ValidationMessage For="@(() => loginModel.Password)" class="validation-simple" />
+            </div>
+
+            <button type="submit" class="btn-simple-submit" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span>Logging in...</span>
+                }
+                else
+                {
+                    <span>Log In</span>
+                }
+            </button>
+        </EditForm>
+
+        <div class="link-secondary">
+            <a href="/events">Events Area</a>
+        </div>
+
+        <div class="auth-simple-footer">
+            <p>
+                Don't have an account yet?
+                <a href="/register">Create an account</a>
+            </p>
+        </div>
+
+    </div>
+</div>
+@code {
+    private LoginViewModel loginModel = new();
+    private bool isLoading;
+    private bool showPassword;
+    private string errorMessage = string.Empty;
+
+    private void TogglePassword()
+    {
+        showPassword = !showPassword;
+    }
+
+    private async Task HandleLogin()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            var result = await AuthService.Login(new Front.Services.LoginDTO
+            {
+                Email = loginModel.Email,
+                Password = loginModel.Password
+            });
+
+            if (result == null)
+            {
+                errorMessage = "Invalid email or password";
+                return;
+            }
+
+            // ✅ CRUCIAL : Sauvegarde du nom complet
+            await JS.InvokeVoidAsync("localStorage.setItem", "authToken", result.Token);
+            await JS.InvokeVoidAsync("localStorage.setItem", "userRole", result.Role);
+            await JS.InvokeVoidAsync("localStorage.setItem", "userName", result.FullName);
+
+            if (result.Role == "Admin")
+            {
+                Navigation.NavigateTo("/admin", true);
+            }
+            else
+            {
+                await JS.InvokeVoidAsync(
+                    "alert",
+                    $"✅ Connexion réussie ! Bienvenue, {result.FullName}."
+                );
+
+                // Redirection vers l'accueil participant
+                Navigation.NavigateTo("/participant/events", true);
+            }
+
+        }
+        catch
+        {
+            errorMessage = "Server error or service unavailable.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    public class LoginViewModel
+    {
+        [Required]
+        public string Email { get; set; } = string.Empty;
+
+        [Required]
+        public string Password { get; set; } = string.Empty;
+    }
+}

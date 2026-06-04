@@ -1,0 +1,28 @@
+﻿@inherits LayoutComponentBase
+
+<div class="page-wrapper">
+    <!-- NAVBAR -->
+    <header class="navbar-header">
+        <NavMenu />
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="main-content">
+        <div class="container">
+            @Body
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 RaceConnect - Tous droits réservés</p>
+        </div>
+    </footer>
+</div>
+
+<div id="blazor-error-ui">
+    Une erreur non gérée s'est produite.
+    <a href="" class="reload">Recharger</a>
+    <a class="dismiss">🗙</a>
+</div>

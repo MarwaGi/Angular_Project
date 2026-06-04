@@ -1,0 +1,391 @@
+﻿@page "/participant/events"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Participant")]
+@layout ParticipantLayout
+
+@using Front.Services
+@inject EventService EventService
+@inject RegistrationService RegistrationService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Available Events - RaceConnect</PageTitle>
+
+<!-- HERO SECTION WITH BACKGROUND -->
+<div class="hero-events-banner">
+    <div class="hero-overlay-dark"></div>
+    <div class="hero-content">
+        <div class="hero-icon-large">
+            <i class="fas fa-calendar-alt"></i>
+        </div>
+        <h1 class="hero-title-events">Discover Our Events</h1>
+        <p class="hero-subtitle-events">Find the perfect race for you and take on new challenges</p>
+    </div>
+</div>
+
+<!-- MODERN FILTER BAR -->
+<div class="event-filter-bar-modern">
+    <div class="filter-container-modern">
+        <!-- YEARS -->
+        <div class="filter-group">
+            <label class="filter-label-modern">
+                <i class="fas fa-calendar-alt"></i>
+                Year
+            </label>
+            <div class="year-filters-modern">
+                <button class="year-btn-modern @(filterYear == 0 ? "active" : "")" @onclick='() => filterYear = 0'>
+                    All
+                </button>
+                <button class="year-btn-modern @(filterYear == 2024 ? "active" : "")" @onclick='() => filterYear = 2024'>
+                    2024
+                </button>
+                <button class="year-btn-modern @(filterYear == 2025 ? "active" : "")" @onclick='() => filterYear = 2025'>
+                    2025
+                </button>
+                <button class="year-btn-modern @(filterYear == 2026 ? "active" : "")" @onclick='() => filterYear = 2026'>
+                    2026
+                </button>
+            </div>
+        </div>
+
+        <!-- SEARCH -->
+        <div class="filter-group flex-grow">
+            <label class="filter-label-modern">
+                <i class="fas fa-search"></i>
+                Search
+            </label>
+            <div class="search-input-modern">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Event, city..." @bind="searchQuery" @bind:event="oninput" />
+            </div>
+        </div>
+
+        <!-- SPORT TYPE -->
+        <div class="filter-group">
+            <label class="filter-label-modern">
+                <i class="fas fa-running"></i>
+                Sport
+            </label>
+            <select class="filter-select-modern" @bind="filterType">
+                <option value="">All sports</option>
+                <option value="Marathon">Marathon</option>
+                <option value="10K">10K</option>
+                <option value="Trail">Trail</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="content-container">
+    <!-- ALERT MESSAGES -->
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div class="alert-content">
+                <strong>Error</strong>
+                <span>@errorMessage</span>
+            </div>
+            <button class="btn-close-alert" @onclick="() => errorMessage = string.Empty">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(successMessage))
+    {
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle"></i>
+            <div class="alert-content">
+                <strong>Success</strong>
+                <span>@successMessage</span>
+            </div>
+            <button class="btn-close-alert" @onclick="() => successMessage = string.Empty">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    }
+
+    @if (events == null)
+    {
+        <div class="loading-section">
+            <div class="spinner-large"></div>
+            <p>Loading events...</p>
+        </div>
+    }
+    else if (!GetFilteredEvents().Any())
+    {
+        <div class="empty-section">
+            <div class="empty-icon">
+                <i class="fas fa-calendar-times"></i>
+            </div>
+            <h3>No events found</h3>
+            <p>Try adjusting your search criteria</p>
+        </div>
+    }
+    else
+    {
+        <!-- UPCOMING EVENTS -->
+        @if (GetFilteredEvents().Any(e => e.DateTime > DateTime.Now))
+        {
+            <div class="events-section">
+                <div class="section-header">
+                    <h2>
+                        <i class="fas fa-fire"></i>
+                        Upcoming Events
+                    </h2>
+                    <span class="event-count">@GetFilteredEvents().Count(e => e.DateTime > DateTime.Now) events</span>
+                </div>
+
+                <div class="events-grid-modern">
+                    @foreach (var ev in GetFilteredEvents().Where(e => e.DateTime > DateTime.Now).OrderBy(e => e.DateTime))
+                    {
+                        <div class="event-card-modern" @onclick="() => ViewEventDetails(ev.Id)">
+                            <div class="event-image-container">
+                                @if (!string.IsNullOrEmpty(ev.PosterUrl))
+                                {
+                                    <img src="@ev.PosterUrl" alt="@ev.Title" class="event-image" />
+                                }
+                                else
+                                {
+                                    <div class="event-image-placeholder">
+                                        <i class="fas fa-running"></i>
+                                    </div>
+                                }
+                                <div class="event-badge upcoming">
+                                    <i class="fas fa-star"></i>
+                                    Upcoming
+                                </div>
+                            </div>
+
+                            <div class="event-content">
+                                <div class="event-date-compact">
+                                    <div class="date-day">@ev.DateTime.Day</div>
+                                    <div class="date-month">@ev.DateTime.ToString("MMM")</div>
+                                </div>
+
+                                <div class="event-info">
+                                    <h3 class="event-title-modern">@ev.Title</h3>
+
+                                    <div class="event-meta-list">
+                                        <div class="event-meta-item">
+                                            <i class="fas fa-map-marker-alt"></i>
+                                            <span>@ev.Location</span>
+                                        </div>
+                                        <div class="event-meta-item">
+                                            <i class="fas fa-clock"></i>
+                                            <span>@ev.DateTime.ToString("HH:mm")</span>
+                                        </div>
+                                        <div class="event-meta-item">
+                                            <i class="fas fa-route"></i>
+                                            <span>@ev.DistanceKm km</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="event-type-badge">
+                                        <i class="fas fa-tag"></i>
+                                        @ev.Type
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="event-footer">
+                                <button class="btn-register" @onclick="() => HandleRegistrationClick(ev)" @onclick:stopPropagation="true" disabled="@isSubmitting">
+                                    @if (isSubmitting && selectedEvent?.Id == ev.Id)
+                                    {
+                                        <span class="spinner-small-btn"></span>
+                                    }
+                                    else
+                                    {
+                                        <i class="fas fa-user-plus"></i>
+                                    }
+                                    Register
+                                </button>
+                                <button class="btn-details" @onclick="() => ViewEventDetails(ev.Id)" @onclick:stopPropagation="true">
+                                    <i class="fas fa-info-circle"></i>
+                                    Details
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- PAST EVENTS -->
+        @if (GetFilteredEvents().Any(e => e.DateTime <= DateTime.Now))
+        {
+            <div class="events-section">
+                <div class="section-header">
+                    <h2>
+                        <i class="fas fa-history"></i>
+                        Past Events
+                    </h2>
+                    <span class="event-count">@GetFilteredEvents().Count(e => e.DateTime <= DateTime.Now) events</span>
+                </div>
+
+                <div class="events-grid-modern">
+                    @foreach (var ev in GetFilteredEvents().Where(e => e.DateTime <= DateTime.Now).OrderByDescending(e => e.DateTime))
+                    {
+                        <div class="event-card-modern past" @onclick="() => ViewEventDetails(ev.Id)">
+                            <div class="event-image-container">
+                                @if (!string.IsNullOrEmpty(ev.PosterUrl))
+                                {
+                                    <img src="@ev.PosterUrl" alt="@ev.Title" class="event-image" />
+                                }
+                                else
+                                {
+                                    <div class="event-image-placeholder">
+                                        <i class="fas fa-flag-checkered"></i>
+                                    </div>
+                                }
+                                <div class="event-badge past">
+                                    <i class="fas fa-check"></i>
+                                    Finished
+                                </div>
+                            </div>
+
+                            <div class="event-content">
+                                <div class="event-date-compact">
+                                    <div class="date-day">@ev.DateTime.Day</div>
+                                    <div class="date-month">@ev.DateTime.ToString("MMM")</div>
+                                </div>
+
+                                <div class="event-info">
+                                    <h3 class="event-title-modern">@ev.Title</h3>
+
+                                    <div class="event-meta-list">
+                                        <div class="event-meta-item">
+                                            <i class="fas fa-map-marker-alt"></i>
+                                            <span>@ev.Location</span>
+                                        </div>
+                                        <div class="event-meta-item">
+                                            <i class="fas fa-route"></i>
+                                            <span>@ev.DistanceKm km</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="event-type-badge">
+                                        <i class="fas fa-tag"></i>
+                                        @ev.Type
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="event-footer">
+                                <button class="btn-details full-width" @onclick="() => ViewEventDetails(ev.Id)" @onclick:stopPropagation="true">
+                                    <i class="fas fa-trophy"></i>
+                                    View Results
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private List<EventService.EventVM>? events;
+    private EventService.EventVM? selectedEvent;
+    private string errorMessage = "";
+    private string successMessage = "";
+    private string searchQuery = "";
+    private string filterType = "";
+    private int filterYear = 0;
+    private bool isSubmitting = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEvents();
+    }
+
+    private async Task LoadEvents()
+    {
+        errorMessage = "";
+        try
+        {
+            events = await EventService.GetEvents();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Loading error: {ex.Message}";
+            Console.WriteLine($"❌ LoadEvents error: {ex}");
+        }
+    }
+
+    private IEnumerable<EventService.EventVM> GetFilteredEvents()
+    {
+        if (events == null) return Enumerable.Empty<EventService.EventVM>();
+
+        var filtered = events.AsEnumerable();
+
+        if (filterYear != 0)
+            filtered = filtered.Where(e => e.DateTime.Year == filterYear);
+
+        if (!string.IsNullOrEmpty(searchQuery))
+            filtered = filtered.Where(e =>
+                e.Title.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+                e.Location.Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrEmpty(filterType))
+            filtered = filtered.Where(e => e.Type.Equals(filterType, StringComparison.OrdinalIgnoreCase));
+
+        return filtered;
+    }
+
+    private void ViewEventDetails(int eventId)
+    {
+        Navigation.NavigateTo($"/participant/events/{eventId}");
+    }
+
+    private async Task HandleRegistrationClick(EventService.EventVM ev)
+    {
+        if (isSubmitting) return;
+
+        errorMessage = "";
+        successMessage = "";
+        selectedEvent = ev;
+
+        var message = $"Are you sure you want to register for the event '{ev.Title}'?\n\nYour request will be sent to the administrator for confirmation.";
+        var confirmed = await JS.InvokeAsync<bool>("confirm", message);
+
+        if (confirmed)
+        {
+            await RegisterToEvent(ev.Id);
+        }
+        else
+        {
+            selectedEvent = null;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task RegisterToEvent(int eventId)
+    {
+        Console.WriteLine($"🔵 RegisterToEvent started for ID: {eventId}");
+        isSubmitting = true;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            await RegistrationService.RegisterToEvent(eventId);
+            Console.WriteLine("✅ Registration successful!");
+
+            var eventTitle = events?.FirstOrDefault(e => e.Id == eventId)?.Title ?? "the event";
+            successMessage = $"🎉 Your registration request for '{eventTitle}' has been sent! Status: Waiting for administrator confirmation.";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ RegisterToEvent error: {ex.Message}");
+            errorMessage = $"Registration error: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+            selectedEvent = null;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+}

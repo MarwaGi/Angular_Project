@@ -1,0 +1,145 @@
+﻿@page "/admin/resultats/{EventId:int}"
+@layout AdminLayout
+@using Front.Services
+@inject ResultService ResultService
+@inject NavigationManager Nav
+
+<PageTitle>Performance Entry - RaceConnect</PageTitle>
+
+@* --- ADMIN HEADER STYLE --- *@
+<div class="page-header">
+    <div>
+        <h1 class="page-title">⏱️ Performance Entry</h1>
+        <p class="page-subtitle">Record times and rankings for this event</p>
+    </div>
+    <button class="btn btn-secondary" @onclick='() => Nav.NavigateTo("/admin/registrations")'>
+        <i class="fas fa-arrow-left"></i> Back to registrations
+    </button>
+</div>
+
+<div class="admin-content">
+    @if (!string.IsNullOrEmpty(successMessage))
+    {
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle"></i>
+            <span>@successMessage</span>
+            <button class="btn-close-alert" @onclick="() => successMessage = string.Empty">×</button>
+        </div>
+    }
+
+    @* --- CARD CONTAINER (Same style as Users page) --- *@
+    <div class="users-table-card">
+        <div class="table-header">
+            <div class="table-title">
+                <i class="fas fa-stopwatch"></i>
+                <h3>Participants to be Timed</h3>
+            </div>
+            @* Optional quick save button *@
+            <button class="btn btn-primary" @onclick="Save">
+                <i class="fas fa-save"></i> Publish Results
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            @if (results == null)
+            {
+                <div class="loading-container">
+                    <div class="spinner-large"></div>
+                    <p>Loading participants...</p>
+                </div>
+            }
+            else
+            {
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 100px;">Bib Number</th>
+                            <th>Participant</th>
+                            <th>Time (seconds)</th>
+                            <th>Rank / Position</th>
+                            <th>Category</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in results)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="role-badge" style="background: var(--dark-color); color: white; font-weight: bold; font-size: 1rem;">
+                                        #@r.BibNumber
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="user-cell">
+                                        <div class="user-info-table">
+                                            <span class="user-name-table">@r.FullName</span>
+                                            <span class="user-id-table">Status: Confirmed</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control"
+                                           style="width: 150px; border-color: var(--border-color);"
+                                           @bind="r.FinishTime" placeholder="0.00" />
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control"
+                                           style="width: 100px; border-color: var(--border-color);"
+                                           @bind="r.Rank" placeholder="e.g. 1" />
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control"
+                                           style="border-color: var(--border-color);"
+                                           @bind="r.Category" placeholder="Category" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        @* --- CARD FOOTER FOR MAIN ACTION --- *@
+        <div class="p-4 border-top text-end bg-light">
+            <button class="btn btn-primary btn-lg" style="padding: 12px 30px;" @onclick="Save">
+                <i class="fas fa-cloud-upload-alt"></i> Save and Publish Rankings
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int EventId { get; set; }
+    private List<ResultService.ManageResultVM>? results;
+    private string successMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        results = await ResultService.GetManageResultsAsync(EventId);
+    }
+
+    private async Task Save()
+    {
+        try
+        {
+            var publishData = results.Select(r => new ResultService.PublishResultVM
+            {
+                UserId = r.UserId,
+                FinishTime = r.FinishTime,
+                Rank = r.Rank,
+                Category = r.Category
+            }).ToList();
+
+            await ResultService.SaveResultsAsync(EventId, publishData);
+            successMessage = "✅ Rankings successfully updated and published!";
+            StateHasChanged();
+            await Task.Delay(4000);
+            successMessage = "";
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            // Optional: add error handling if needed
+        }
+    }
+}

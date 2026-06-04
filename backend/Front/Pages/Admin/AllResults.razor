@@ -1,0 +1,251 @@
+﻿@page "/admin/all-results"
+@layout AdminLayout
+@inject ResultService ResultService
+@inject IJSRuntime JS
+
+<PageTitle>Results Management - RaceConnect</PageTitle>
+
+@* --- HEADER (Same style as Users page) --- *@
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🏆 Results Management</h1>
+        <p class="page-subtitle">
+            View, edit, and manage the performance of all athletes
+        </p>
+    </div>
+</div>
+
+@if (results == null)
+{
+    <div class="loading-container">
+        <div class="spinner-large"></div>
+        <p>Loading results...</p>
+    </div>
+}
+else
+{
+    @* --- STATS ROW (Same as Users page) --- *@
+    <div class="users-stats-row">
+        <div class="stat-card-small">
+            <div class="stat-icon-small purple">
+                <i class="fas fa-stopwatch"></i>
+            </div>
+            <div>
+                <div class="stat-value-small">@results.Count</div>
+                <div class="stat-label-small">Total Results</div>
+            </div>
+        </div>
+
+        <div class="stat-card-small">
+            <div class="stat-icon-small orange">
+                <i class="fas fa-trophy"></i>
+            </div>
+            <div>
+                <div class="stat-value-small">
+                    @results.Count(r => r.Rank <= 3 && r.Rank > 0)
+                </div>
+                <div class="stat-label-small">Total Podiums</div>
+            </div>
+        </div>
+    </div>
+
+    @* --- TABLE CARD (Same as Users page) --- *@
+    <div class="users-table-card">
+        <div class="table-header">
+            <div class="table-title">
+                <i class="fas fa-list"></i>
+                <h3>Performance List</h3>
+            </div>
+            <div class="table-filters">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text"
+                           placeholder="Search athlete..."
+                           @bind="searchQuery"
+                           @bind:event="oninput" />
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Participant</th>
+                        <th>Bib</th>
+                        <th>Time</th>
+                        <th>Rank</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var res in GetFilteredResults())
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold" style="color: var(--dark-color)">
+                                    @res.EventTitle
+                                </div>
+                            </td>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="user-info-table">
+                                        <span class="user-name-table">
+                                            @res.FullName
+                                        </span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="role-badge"
+                                      style="background: #e9ecef; color: var(--dark-color);">
+                                    #@res.BibNumber
+                                </span>
+                            </td>
+                            <td>
+                                <span class="fw-bold text-primary">
+                                    @res.FinishTime s
+                                </span>
+                            </td>
+                            <td>
+                                <span class="role-badge role-participant">
+                                    @(res.Rank.HasValue ? $"Rank {res.Rank.Value}" : "-")
+                                </span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-action btn-action-primary"
+                                            title="Edit"
+                                            @onclick="() => OpenUpdateModal(res)">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn-action btn-action-danger"
+                                            title="Delete"
+                                            @onclick="() => ConfirmDelete(res)">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@* --- MODAL (Same style as Users modals) --- *@
+@if (showModal)
+{
+    <div class="modal-overlay" @onclick="CloseModal">
+        <div class="modal-dialog modal-dialog-small" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h3>Edit Result</h3>
+                <button type="button" class="modal-close" @onclick="CloseModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Finish Time (seconds)</label>
+                    <input type="number"
+                           class="form-control"
+                           @bind="selectedResult.FinishTime" />
+                </div>
+
+                <div class="form-group">
+                    <label>Rank / Position</label>
+                    <input type="number"
+                           class="form-control"
+                           @bind="selectedResult.Rank" />
+                </div>
+
+                <div class="form-group">
+                    <label>Category</label>
+                    <input type="text"
+                           class="form-control"
+                           @bind="selectedResult.Category" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-secondary"
+                        @onclick="CloseModal">
+                    Cancel
+                </button>
+                <button type="button"
+                        class="btn btn-primary"
+                        @onclick="SaveUpdate">
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ResultService.ManageResultVM>? results;
+    private string searchQuery = "";
+    private bool showModal = false;
+    private ResultService.ManageResultVM selectedResult = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        results = await ResultService.GetAllResultsAsync();
+    }
+
+    private IEnumerable<ResultService.ManageResultVM> GetFilteredResults()
+    {
+        if (results == null)
+            return Enumerable.Empty<ResultService.ManageResultVM>();
+
+        return results.Where(r =>
+            string.IsNullOrEmpty(searchQuery) ||
+            r.FullName.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+            r.EventTitle.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
+        );
+    }
+
+    private void OpenUpdateModal(ResultService.ManageResultVM r)
+    {
+        selectedResult = new ResultService.ManageResultVM
+        {
+            Id = r.Id,
+            FinishTime = r.FinishTime,
+            Rank = r.Rank,
+            Category = r.Category,
+            FullName = r.FullName
+        };
+        showModal = true;
+    }
+
+    private void CloseModal() => showModal = false;
+
+    private async Task SaveUpdate()
+    {
+        await ResultService.UpdateResultAsync(
+            selectedResult.Id,
+            new ResultService.UpdateResultDTO
+            {
+                FinishTime = selectedResult.FinishTime,
+                Rank = selectedResult.Rank,
+                Category = selectedResult.Category
+            });
+
+        results = await ResultService.GetAllResultsAsync();
+        showModal = false;
+    }
+
+    private async Task ConfirmDelete(ResultService.ManageResultVM r)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Delete result for {r.FullName}?"
+        );
+
+        if (confirmed)
+        {
+            await ResultService.DeleteResultAsync(r.Id);
+            results?.Remove(r);
+        }
+    }
+}

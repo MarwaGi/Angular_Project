@@ -1,0 +1,743 @@
+﻿@page "/admin/users"
+@using Microsoft.AspNetCore.Components.Authorization 
+@layout AdminLayout
+
+
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@using Front.Services
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@inject UserService UserService
+@inject IJSRuntime JS
+
+<PageTitle>User Management - RaceConnect</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">👥 User Management</h1>
+        <p class="page-subtitle">View, update roles and manage users (Organizers and Participants)</p>
+    </div>
+    <button class="btn btn-primary" @onclick="OpenCreateModal">
+        <i class="fas fa-user-plus"></i>
+        Create User
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-error">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span>@errorMessage</span>
+        <button class="btn btn-sm btn-secondary" style="margin-left: auto;" @onclick="LoadUsers">Retry</button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success">
+        <i class="fas fa-check-circle"></i>
+        <span>@successMessage</span>
+        <button class="btn-close-alert" @onclick="() => successMessage = string.Empty">×</button>
+    </div>
+}
+
+@if (users == null)
+{
+    <div class="loading-container">
+        <div class="spinner-large"></div>
+        <p>Loading users...</p>
+    </div>
+}
+else if (users.Count(u => u.PrimaryRole != "Admin") == 0)
+{
+    <div class="empty-state">
+        <i class="fas fa-users-slash"></i>
+        <h3>No users to manage</h3>
+        <p>There are currently no users with the role Organizer or Participant.</p>
+    </div>
+}
+else
+{
+    <div class="users-stats-row">
+        <div class="stat-card-small">
+            <div class="stat-icon-small purple">
+                <i class="fas fa-users"></i>
+            </div>
+            <div>
+                <div class="stat-value-small">@users.Count(u => u.PrimaryRole != "Admin")</div>
+                <div class="stat-label-small">Total Users to Manage</div>
+            </div>
+        </div>
+
+        <div class="stat-card-small">
+            <div class="stat-icon-small red">
+                <i class="fas fa-user-shield"></i>
+            </div>
+            <div>
+                <div class="stat-value-small">@users.Count(u => u.PrimaryRole == "Admin")</div>
+                <div class="stat-label-small">Total Administrators</div>
+            </div>
+        </div>
+
+        <div class="stat-card-small">
+            <div class="stat-icon-small orange">
+                <i class="fas fa-user-tie"></i>
+            </div>
+            <div>
+                <div class="stat-value-small">@users.Count(u => u.PrimaryRole == "Organizer")</div>
+                <div class="stat-label-small">Organizers</div>
+            </div>
+        </div>
+
+        <div class="stat-card-small">
+            <div class="stat-icon-small green">
+                <i class="fas fa-user"></i>
+            </div>
+            <div>
+                <div class="stat-value-small">@users.Count(u => u.PrimaryRole == "Participant")</div>
+                <div class="stat-label-small">Participants</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="users-table-card">
+        <div class="table-header">
+            <div class="table-title">
+                <i class="fas fa-list"></i>
+                <h3>Manageable Users List</h3>
+            </div>
+            <div class="table-filters">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search..." @bind="searchQuery" @bind:event="oninput" />
+                </div>
+                <select class="filter-select" @bind="roleFilter">
+                    <option value="">All roles</option>
+                    <option value="Organizer">Organizer</option>
+                    <option value="Participant">Participant</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in GetFilteredUsers())
+                    {
+                        <tr>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="user-avatar-table">
+                                        @if (!string.IsNullOrEmpty(user.PhotoUrl))
+                                        {
+                                            <img src="@user.PhotoUrl" alt="@user.FullName" />
+                                        }
+                                        else
+                                        {
+                                            <span>@GetInitials(user.FullName)</span>
+                                        }
+                                    </div>
+                                    <div class="user-info-table">
+                                        <span class="user-name-table">@user.FullName</span>
+                                        <span class="user-id-table">ID: @user.Id.Substring(0, 8)</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="email-cell">
+                                    <i class="fas fa-envelope"></i>
+                                    <span>@user.Email</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="phone-cell">
+                                    @if (!string.IsNullOrEmpty(user.PhoneNumber))
+                                    {
+                                        <i class="fas fa-phone"></i>
+                                        <span>@user.PhoneNumber</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not provided</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <span class="role-badge role-@user.PrimaryRole.ToLower()">
+                                    @GetRoleIcon(user.PrimaryRole)
+                                    @user.PrimaryRole
+                                </span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-action btn-action-info" title="View profile" @onclick="() => ViewUserProfile(user)">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn-action btn-action-primary" title="Edit role" @onclick="() => OpenRoleModal(user)">
+                                        <i class="fas fa-user-cog"></i>
+                                    </button>
+                                    <button class="btn-action btn-action-danger" title="Delete" @onclick="() => ConfirmDelete(user)">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@if (showCreateModal)
+{
+    <div class="modal-overlay" @onclick="CloseCreateModal">
+        <div class="modal-dialog" style="max-width: 700px;" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h3>Créer un nouvel utilisateur</h3>
+                <button type="button" class="modal-close" @onclick="CloseCreateModal">×</button>
+            </div>
+            <div class="modal-body">
+                @if (!string.IsNullOrEmpty(createModalError))
+                {
+                    <div class="alert alert-error" style="margin-bottom: 15px;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>@createModalError</span>
+                    </div>
+                }
+
+                <div class="form-group">
+                    <label>Photo de profil</label>
+                    <div class="photo-upload-section">
+                        <div class="photo-preview-large">
+                            @if (!string.IsNullOrEmpty(photoPreview))
+                            {
+                                <img src="@photoPreview" alt="Aperçu" />
+                                <button type="button" class="btn-remove-photo" @onclick="RemovePhoto">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            }
+                            else
+                            {
+                                <div class="photo-placeholder">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                            }
+                        </div>
+                        <div class="photo-upload-controls">
+                            <InputFile OnChange="HandlePhotoSelected" accept="image/*" class="file-input" id="photo-upload" />
+                            <label for="photo-upload" class="btn btn-secondary">
+                                <i class="fas fa-camera"></i>
+                                <span>@(selectedPhotoName ?? "Choisir une photo")</span>
+                            </label>
+                            @if (isUploadingPhoto)
+                            {
+                                <div class="upload-status">
+                                    <span class="spinner-small"></span>
+                                    <span>Upload...</span>
+                                </div>
+                            }
+                            <small class="form-text">JPG, PNG ou GIF (Max 2MB)</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Nom complet *</label>
+                    <input type="text" class="form-control" @bind="newUserFullName" placeholder="Ex: Jean Dupont" />
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Email *</label>
+                            <input type="email" class="form-control" @bind="newUserEmail" placeholder="email@exemple.com" />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Téléphone</label>
+                            <input type="tel" class="form-control" @bind="newUserPhone" placeholder="+216 XX XXX XXX" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Mot de passe *</label>
+                            <input type="password" class="form-control" @bind="newUserPassword" placeholder="••••••••" />
+                            <small class="form-text">Min. 6 caractères</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Confirmer le mot de passe *</label>
+                            <input type="password" class="form-control" @bind="newUserPasswordConfirm" placeholder="••••••••" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Rôle *</label>
+                    <div class="role-options">
+                        @* Admin retiré de l'option de création *@
+                        <label class="role-option @(newUserRole == "Organizer" ? "selected" : "")">
+                            <input type="radio" name="createRole" value="Organizer" @onchange="@(() => newUserRole = "Organizer")" />
+                            <div class="role-option-content">
+                                <i class="fas fa-user-tie"></i>
+                                <span>Organizer</span>
+                            </div>
+                        </label>
+
+                        <label class="role-option @(newUserRole == "Participant" ? "selected" : "")">
+                            <input type="radio" name="createRole" value="Participant" @onchange="@(() => newUserRole = "Participant")" checked />
+                            <div class="role-option-content">
+                                <i class="fas fa-user"></i>
+                                <span>Participant</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" @onclick="CloseCreateModal">Annuler</button>
+                <button type="button" class="btn btn-primary" @onclick="CreateUser" disabled="@(isSubmitting || isUploadingPhoto)">
+                    @if (isSubmitting)
+                    {
+                        <span class="spinner-small" style="margin-right: 8px;"></span>
+                    }
+                    <i class="fas fa-user-plus"></i>
+                    Créer l'utilisateur
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showRoleModal && selectedUser != null)
+{
+    <div class="modal-overlay" @onclick="CloseRoleModal">
+        <div class="modal-dialog modal-dialog-small" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h3>Modifier le rôle de @selectedUser.FullName</h3>
+                <button type="button" class="modal-close" @onclick="CloseRoleModal">×</button>
+            </div>
+            <div class="modal-body">
+                @if (!string.IsNullOrEmpty(modalError))
+                {
+                    <div class="alert alert-error" style="margin-bottom: 15px;">
+                        <span>@modalError</span>
+                    </div>
+                }
+
+                <div class="form-group">
+                    <label>Rôle actuel</label>
+                    <div class="current-role">
+                        <span class="role-badge role-@selectedUser.PrimaryRole.ToLower()">
+                            @GetRoleIcon(selectedUser.PrimaryRole)
+                            @selectedUser.PrimaryRole
+                        </span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Nouveau rôle</label>
+                    <div class="role-options">
+                        @* Admin retiré de l'option de modification *@
+                        <label class="role-option @(newRole == "Organizer" ? "selected" : "")">
+                            <input type="radio" name="role" value="Organizer" @onchange="@(() => newRole = "Organizer")" />
+                            <div class="role-option-content">
+                                <i class="fas fa-user-tie"></i>
+                                <span>Organizer</span>
+                            </div>
+                        </label>
+
+                        <label class="role-option @(newRole == "Participant" ? "selected" : "")">
+                            <input type="radio" name="role" value="Participant" @onchange="@(() => newRole = "Participant")" />
+                            <div class="role-option-content">
+                                <i class="fas fa-user"></i>
+                                <span>Participant</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" @onclick="CloseRoleModal">Annuler</button>
+                <button type="button" class="btn btn-primary" @onclick="UpdateRole" disabled="@isSubmitting">
+                    @if (isSubmitting)
+                    {
+                        <span class="spinner-small" style="margin-right: 8px;"></span>
+                    }
+                    Confirmer
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showProfileModal && selectedUser != null)
+{
+    <div class="modal-overlay" @onclick="CloseProfileModal">
+        <div class="modal-dialog" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h3>Profil de @selectedUser.FullName</h3>
+                <button type="button" class="modal-close" @onclick="CloseProfileModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="profile-view">
+                    <div class="profile-avatar-large">
+                        @if (!string.IsNullOrEmpty(selectedUser.PhotoUrl))
+                        {
+                            <img src="@selectedUser.PhotoUrl" alt="@selectedUser.FullName" />
+                        }
+                        else
+                        {
+                            <span>@GetInitials(selectedUser.FullName)</span>
+                        }
+                    </div>
+
+                    <div class="profile-info-grid">
+                        <div class="profile-info-item">
+                            <label><i class="fas fa-user"></i> Nom complet</label>
+                            <p>@selectedUser.FullName</p>
+                        </div>
+                        <div class="profile-info-item">
+                            <label><i class="fas fa-envelope"></i> Email</label>
+                            <p>@selectedUser.Email</p>
+                        </div>
+                        <div class="profile-info-item">
+                            <label><i class="fas fa-phone"></i> Téléphone</label>
+                            <p>@(selectedUser.PhoneNumber ?? "Non renseigné")</p>
+                        </div>
+                        <div class="profile-info-item">
+                            <label><i class="fas fa-id-badge"></i> ID Utilisateur</label>
+                            <p>@selectedUser.Id</p>
+                        </div>
+                        <div class="profile-info-item">
+                            <label><i class="fas fa-user-tag"></i> Rôle</label>
+                            <p>
+                                <span class="role-badge role-@selectedUser.PrimaryRole.ToLower()">
+                                    @GetRoleIcon(selectedUser.PrimaryRole)
+                                    @selectedUser.PrimaryRole
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" @onclick="CloseProfileModal">Fermer</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<UserService.UserVM>? users;
+    private string errorMessage = "";
+    private string successMessage = "";
+    private string searchQuery = "";
+    private string roleFilter = "";
+
+    private bool showRoleModal = false;
+    private bool showProfileModal = false;
+    private bool showCreateModal = false;
+    private bool isSubmitting = false;
+    private bool isUploadingPhoto = false;
+    private string modalError = "";
+    private string createModalError = "";
+
+    private UserService.UserVM? selectedUser;
+    private string newRole = "";
+
+    // Champs pour la création d'utilisateur
+    private string newUserFullName = "";
+    private string newUserEmail = "";
+    private string newUserPhone = "";
+    private string newUserPassword = "";
+    private string newUserPasswordConfirm = "";
+    private string newUserRole = "Participant";
+    private string? newUserPhoto = null;
+    private string? photoPreview = null;
+    private string? selectedPhotoName = null;
+
+    // ...
+
+    protected override async Task OnInitializedAsync() => await LoadUsers();
+
+    private async Task LoadUsers()
+    {
+        errorMessage = "";
+        try
+        {
+            users = await UserService.GetAllUsers();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    private IEnumerable<UserService.UserVM> GetFilteredUsers()
+    {
+        if (users == null) return Enumerable.Empty<UserService.UserVM>();
+
+        var filtered = users.AsEnumerable();
+
+        // 1. FILTRE PERMANENT: Exclure les Administrateurs
+        filtered = filtered.Where(u => u.PrimaryRole != "Admin");
+
+        // 2. FILTRE: Recherche par nom/email
+        if (!string.IsNullOrEmpty(searchQuery))
+        {
+            filtered = filtered.Where(u =>
+                u.FullName.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+                u.Email.Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // 3. FILTRE: Rôle (Organizer ou Participant)
+        if (!string.IsNullOrEmpty(roleFilter))
+        {
+            filtered = filtered.Where(u => u.PrimaryRole == roleFilter);
+        }
+
+        return filtered;
+    }
+
+    private string GetInitials(string fullName)
+    {
+        if (string.IsNullOrEmpty(fullName)) return "??";
+        var parts = fullName.Split(' ');
+        if (parts.Length >= 2)
+            return $"{parts[0][0]}{parts[1][0]}".ToUpper();
+        return fullName.Length >= 2 ? fullName.Substring(0, 2).ToUpper() : fullName.ToUpper();
+    }
+
+    private string GetRoleIcon(string role) => role switch
+    {
+        "Admin" => "👑",
+        "Organizer" => "📋",
+        "Participant" => "🏃",
+        _ => "👤"
+    };
+
+    // === PHOTO UPLOAD ===
+    private async Task HandlePhotoSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file == null) return;
+
+        // Validation
+        if (file.Size > 2 * 1024 * 1024)
+        {
+            createModalError = "La photo ne doit pas dépasser 2MB";
+            return;
+        }
+
+        if (!file.ContentType.StartsWith("image/"))
+        {
+            createModalError = "Veuillez sélectionner une image valide";
+            return;
+        }
+
+        isUploadingPhoto = true;
+        selectedPhotoName = file.Name;
+        createModalError = "";
+
+        try
+        {
+            using var stream = file.OpenReadStream(maxAllowedSize: 2 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var imageBytes = ms.ToArray();
+            var base64String = Convert.ToBase64String(imageBytes);
+
+            photoPreview = $"data:{file.ContentType};base64,{base64String}";
+            newUserPhoto = photoPreview;
+        }
+        catch (Exception ex)
+        {
+            createModalError = $"Erreur lors du chargement: {ex.Message}";
+            selectedPhotoName = null;
+            photoPreview = null;
+        }
+        finally
+        {
+            isUploadingPhoto = false;
+        }
+    }
+
+    private void RemovePhoto()
+    {
+        photoPreview = null;
+        selectedPhotoName = null;
+        newUserPhoto = null;
+    }
+
+    // === CREATE USER ===
+    private void OpenCreateModal()
+    {
+        newUserFullName = "";
+        newUserEmail = "";
+        newUserPhone = "";
+        newUserPassword = "";
+        newUserPasswordConfirm = "";
+        newUserRole = "Participant";
+        newUserPhoto = null;
+        photoPreview = null;
+        selectedPhotoName = null;
+        createModalError = "";
+        showCreateModal = true;
+    }
+
+    private void CloseCreateModal()
+    {
+        showCreateModal = false;
+        isSubmitting = false;
+        isUploadingPhoto = false;
+    }
+
+    private async Task CreateUser()
+    {
+        if (isSubmitting) return;
+
+        // Validation
+        if (string.IsNullOrWhiteSpace(newUserFullName))
+        {
+            createModalError = "Le nom complet est requis";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newUserEmail))
+        {
+            createModalError = "L'email est requis";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newUserPassword))
+        {
+            createModalError = "Le mot de passe est requis";
+            return;
+        }
+
+        if (newUserPassword.Length < 6)
+        {
+            createModalError = "Le mot de passe doit contenir au moins 6 caractères";
+            return;
+        }
+
+        if (newUserPassword != newUserPasswordConfirm)
+        {
+            createModalError = "Les mots de passe ne correspondent pas";
+            return;
+        }
+
+        isSubmitting = true;
+        createModalError = "";
+
+        try
+        {
+            await UserService.CreateUser(
+                newUserFullName,
+                newUserEmail,
+                newUserPassword,
+                newUserPhone,
+                newUserRole,
+                newUserPhoto
+            );
+            successMessage = $"Utilisateur {newUserFullName} créé avec succès";
+            CloseCreateModal();
+            await LoadUsers();
+        }
+        catch (Exception ex)
+        {
+            createModalError = ex.Message;
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    // === VIEW PROFILE ===
+    private void ViewUserProfile(UserService.UserVM user)
+    {
+        selectedUser = user;
+        showProfileModal = true;
+    }
+
+    private void CloseProfileModal() => showProfileModal = false;
+
+    // === CHANGE ROLE ===
+    private void OpenRoleModal(UserService.UserVM user)
+    {
+        selectedUser = user;
+        newRole = user.PrimaryRole;
+        modalError = "";
+        showRoleModal = true;
+    }
+
+    private void CloseRoleModal() => showRoleModal = isSubmitting = false;
+
+    private async Task UpdateRole()
+    {
+        if (selectedUser == null || string.IsNullOrEmpty(newRole)) return;
+        if (isSubmitting) return;
+
+        isSubmitting = true;
+        modalError = "";
+
+        try
+        {
+            await UserService.UpdateUserRole(selectedUser.Id, newRole);
+            successMessage = $"Rôle de {selectedUser.FullName} mis à jour avec succès";
+            CloseRoleModal();
+            await LoadUsers();
+        }
+        catch (Exception ex)
+        {
+            modalError = ex.Message;
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    // === DELETE USER ===
+    private async Task ConfirmDelete(UserService.UserVM user)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Êtes-vous sûr de vouloir supprimer l'utilisateur {user.FullName} ? Cette action est irréversible.");
+
+        if (!confirmed) return;
+
+        await DeleteUser(user);
+    }
+
+    private async Task DeleteUser(UserService.UserVM user)
+    {
+        errorMessage = "";
+        try
+        {
+            await UserService.DeleteUser(user.Id);
+            successMessage = $"Utilisateur {user.FullName} supprimé avec succès";
+            await LoadUsers();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Erreur lors de la suppression: {ex.Message}";
+        }
+    }
+}

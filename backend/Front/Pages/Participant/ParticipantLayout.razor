@@ -1,0 +1,166 @@
+﻿@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject AuthService Auth
+
+<link href="css/participant.css" rel="stylesheet" />
+
+<div class="participant-layout">
+    <!-- HEADER -->
+    <header class="participant-header">
+        <div class="header-container">
+            <div class="header-left">
+                <img src="Logo.jpg" alt="RaceConnect" class="header-logo" @onclick='() => Navigation.NavigateTo("/participant")' />
+            </div>
+
+            <nav class="header-nav">
+                <NavLink class="nav-item" href="/participant" Match="NavLinkMatch.All">
+                    <i class="fas fa-home"></i>
+                    <span>Home</span>
+                </NavLink>
+                <NavLink class="nav-item" href="/participant/events">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Events</span>
+                </NavLink>
+                <NavLink class="nav-item" href="/participant/my-registrations">
+                    <i class="fas fa-clipboard-list"></i>
+                    <span>My Registrations</span>
+                </NavLink>
+                <NavLink class="nav-item" href="/participant/results">
+                    <i class="fas fa-trophy"></i>
+                    <span>My Results</span>
+                </NavLink>
+            </nav>
+
+            <div class="header-right">
+                <div class="user-menu-container">
+                    <div class="user-menu-trigger" @onclick="ToggleUserMenu">
+                        <div class="user-avatar-header">
+                            @if (!string.IsNullOrEmpty(userPhoto))
+                            {
+                                <img src="@userPhoto" alt="Profile" />
+                            }
+                            else
+                            {
+                                <span>@GetUserInitials()</span>
+                            }
+                        </div>
+                        <div class="user-info-header">
+                            <span class="user-name-header">@userName</span>
+                            <span class="user-role-header">@userRole</span>
+                        </div>
+                        <i class="fas fa-chevron-down dropdown-arrow @(showUserMenu ? "open" : "")"></i>
+                    </div>
+
+                    @if (showUserMenu)
+                    {
+                        <div class="user-dropdown" @onclick:stopPropagation="true">
+                            <a href="/participant/profile" class="dropdown-link">
+                                <i class="fas fa-user"></i>
+                                <span>My Profile</span>
+                            </a>
+                            <button class="dropdown-link logout" @onclick="HandleLogout">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="participant-main">
+        @Body
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="participant-footer">
+        <div class="footer-container">
+            <p>&copy; 2025 RaceConnect. All rights reserved.</p>
+            <div class="footer-links">
+                <a href="#">Terms of Use</a>
+                <a href="#">Privacy Policy</a>
+                <a href="#">Contact</a>
+            </div>
+        </div>
+    </footer>
+</div>
+
+@code {
+    private bool showUserMenu = false;
+    private string userName = "Participant";
+    private string userEmail = "";
+    private string userRole = "Participant";
+    private string userPhoto = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUserInfo();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Reload user info in case it has changed
+            await LoadUserInfo();
+            StateHasChanged();
+
+            // Close menu on outside click
+            await JS.InvokeVoidAsync("eval", @"
+                document.addEventListener('click', function(e) {
+                    const menu = document.querySelector('.user-menu-container');
+                    if (menu && !menu.contains(e.target)) {
+                        const dropdown = document.querySelector('.user-dropdown');
+                        if (dropdown) {
+                            dropdown.style.display = 'none';
+                        }
+                    }
+                });
+            ");
+        }
+    }
+
+    private async Task LoadUserInfo()
+    {
+        try
+        {
+            userName = await JS.InvokeAsync<string>("localStorage.getItem", "userName") ?? "Participant";
+            userRole = await JS.InvokeAsync<string>("localStorage.getItem", "userRole") ?? "Participant";
+            userEmail = await JS.InvokeAsync<string>("localStorage.getItem", "userEmail") ?? "";
+            userPhoto = await JS.InvokeAsync<string>("localStorage.getItem", "userPhoto") ?? "";
+        }
+        catch (Exception)
+        {
+            userName = "Participant";
+            userRole = "Participant";
+            userPhoto = "";
+        }
+    }
+
+    private void ToggleUserMenu()
+    {
+        showUserMenu = !showUserMenu;
+    }
+
+    private string GetUserInitials()
+    {
+        if (string.IsNullOrEmpty(userName)) return "PA";
+        var parts = userName.Split(' ');
+        if (parts.Length >= 2)
+            return $"{parts[0][0]}{parts[1][0]}".ToUpper();
+        return userName.Length >= 2 ? userName.Substring(0, 2).ToUpper() : userName.ToUpper();
+    }
+
+    private async Task HandleLogout()
+    {
+        await JS.InvokeVoidAsync("localStorage.removeItem", "authToken");
+        await JS.InvokeVoidAsync("localStorage.removeItem", "userRole");
+        await JS.InvokeVoidAsync("localStorage.removeItem", "userName");
+        await JS.InvokeVoidAsync("localStorage.removeItem", "userPhoto");
+        await JS.InvokeVoidAsync("localStorage.removeItem", "userEmail");
+        Navigation.NavigateTo("/login", true);
+    }
+}

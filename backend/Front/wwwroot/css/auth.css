@@ -1,0 +1,386 @@
+﻿/* ============================================
+    SIMPLE AUTH STYLES
+    ============================================ */
+
+.auth-simple-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    /* ============================================
+       🎨 PERSONNALISATION DE L'IMAGE DE FOND
+       ============================================
+       
+       Pour changer l'image de fond :
+       1. Placez votre image dans le dossier wwwroot/images/
+       2. Remplacez 'login-background.jpg' par le nom de votre image
+       
+       Exemples :
+       - background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('images/votre-image.jpg');
+       - background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('images/race-track.jpg');
+       - background-image: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), url('images/sports-car.jpg');
+       
+       Ajustez l'opacité du filtre sombre en changeant les valeurs rgba(0, 0, 0, X) :
+       - 0.3 = Filtre léger (image plus visible)
+       - 0.5 = Filtre moyen
+       - 0.7 = Filtre fort (image plus sombre)
+    ============================================ */
+
+    background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/images/b5.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+    /* Supprimer l'effet de fond initial */
+    .auth-simple-container::before {
+        content: none;
+    }
+
+/* ============================================
+    CARD
+    ============================================ */
+.auth-simple-card {
+    background: white;
+    border-radius: 8px;
+    padding: 30px;
+    max-width: 380px;
+    width: 100%;
+    /* Ombre subtile et nette pour le look de la carte */
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+    position: relative;
+    z-index: 2; /* S'assurer qu'il est au-dessus du fond */
+}
+
+/* ============================================
+    HEADER & LOGO (Image seule)
+    ============================================ */
+.auth-simple-header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.auth-simple-logo {
+    /* Suppression du padding, du fond et de la bordure (Pas de "box green") */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    padding: 0;
+    background: none;
+    border: none;
+}
+
+/* Style pour l'image du logo */
+.logo-image {
+    /* Taille de l'image (ajuster si nécessaire) */
+    height: 140px;
+    width: auto;
+    object-fit: contain;
+}
+
+/* Suppression des éléments texte/icône de l'ancien style */
+.logo-icon, .logo-text {
+    display: none;
+}
+
+.auth-simple-title {
+    font-size: 16px;
+    font-weight: 500;
+    color: #374151;
+    margin: 0;
+}
+
+/* ============================================
+    ALERTS
+    ============================================ */
+.alert-simple {
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.alert-error {
+    background: #FEE2E2;
+    color: #991B1B;
+    border-left: 4px solid #EF4444;
+}
+
+.alert-success {
+    background: #D1FAE5;
+    color: #065F46;
+    border-left: 4px solid #10B981;
+}
+
+.alert-icon {
+    flex-shrink: 0;
+    color: currentColor;
+}
+
+/* ============================================
+    FORM & INPUTS
+    ============================================ */
+.auth-simple-form {
+    margin-top: 20px;
+}
+
+.form-simple-group {
+    margin-bottom: 18px;
+}
+
+/* Cacher le label pour le style épuré de l'image cible */
+.form-simple-label {
+    display: none;
+}
+
+.input-with-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9CA3AF;
+    pointer-events: none;
+    z-index: 1;
+    transition: color 0.2s ease;
+}
+
+.form-simple-input {
+    width: 100%;
+    padding: 10px 40px 10px 40px;
+    border: 1px solid #D1D5DB;
+    border-radius: 4px;
+    font-size: 15px;
+    transition: all 0.2s ease;
+    background: white;
+}
+
+    .form-simple-input:focus {
+        outline: none;
+        border-color: #50A5B1; /* Bleu-vert au focus */
+        background: white;
+        box-shadow: 0 0 0 1px #50A5B1;
+    }
+
+        .form-simple-input:focus ~ .input-icon,
+        .form-simple-input:focus + .input-icon {
+            color: #50A5B1;
+        }
+
+    .form-simple-input::placeholder {
+        color: #9CA3AF;
+    }
+
+.toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: #9CA3AF;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    z-index: 1;
+}
+
+    .toggle-password:hover {
+        color: #50A5B1;
+        background: rgba(80, 165, 177, 0.1);
+    }
+
+    .toggle-password:focus {
+        outline: 2px solid #50A5B1;
+        outline-offset: 2px;
+        color: #50A5B1;
+    }
+
+    .toggle-password:active {
+        transform: translateY(-50%) scale(0.95);
+    }
+
+/* ============================================
+    VALIDATION
+    ============================================ */
+.validation-simple {
+    color: #EF4444;
+    font-size: 13px;
+    margin-top: 5px;
+    display: block;
+}
+
+/* ============================================
+    BUTTON
+    ============================================ */
+.btn-simple-submit {
+    width: 100%;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: white;
+    /* Couleur du bouton principal (Bleu-vert #50A5B1) */
+    background: #50A5B1;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-top: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+    .btn-simple-submit:hover:not(:disabled) {
+        background: #42909B; /* Légèrement plus foncé */
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-simple-submit:active:not(:disabled) {
+        transform: translateY(0);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-simple-submit:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .btn-simple-submit svg {
+        transition: transform 0.2s ease;
+    }
+
+    .btn-simple-submit:hover:not(:disabled) svg {
+        transform: translateX(2px);
+    }
+
+/* ============================================
+    SPINNER
+    ============================================ */
+.spinner-simple {
+    width: 20px;
+    height: 20px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ============================================
+    FOOTER & LIENS SECONDAIRES
+    ============================================ */
+
+/* Style pour le lien secondaire "Espace Événements" (comme dans l'image cible) */
+.link-secondary {
+    text-align: center;
+    margin-top: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+    .link-secondary svg {
+        color: #6B7280;
+        transition: color 0.2s ease;
+    }
+
+    .link-secondary a {
+        color: #6B7280; /* Gris */
+        font-size: 13px;
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+
+        .link-secondary:hover svg,
+        .link-secondary a:hover {
+            color: #1A265A; /* Bleu marine au survol */
+        }
+
+        .link-secondary a:hover {
+            text-decoration: underline;
+        }
+
+.auth-simple-footer {
+    text-align: center;
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #E5E7EB;
+}
+
+    .auth-simple-footer p {
+        color: #6B7280;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .auth-simple-footer a {
+        color: #F1600D; /* Orange pour le lien principal */
+        font-weight: 600;
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+
+        .auth-simple-footer a:hover {
+            color: #E05609;
+            text-decoration: underline;
+        }
+
+/* ============================================
+    RESPONSIVE
+    ============================================ */
+@media (max-width: 768px) {
+    .auth-simple-card {
+        padding: 25px 20px;
+    }
+
+    .logo-image {
+        height: 100px;
+    }
+
+    .btn-simple-submit {
+        padding: 10px 18px;
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-simple-container {
+        padding: 15px;
+    }
+
+    .auth-simple-card {
+        padding: 20px 15px;
+    }
+
+    .logo-image {
+        height: 80px;
+    }
+}

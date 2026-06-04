@@ -1,0 +1,897 @@
+﻿@page "/participant/profile"
+@using System.ComponentModel.DataAnnotations
+@using System.Net.Http.Json
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.JSInterop
+@using Front.Services
+@attribute [Authorize(Roles = "Participant")]
+@layout ParticipantLayout
+@inject ProfileService ProfileService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Mon Profil - RaceConnect</PageTitle>
+
+<div class="profile-page-header">
+    <h1 class="page-title"><i class="fas fa-user-edit"></i> Modifier Mon Profil</h1>
+    <p class="page-subtitle">Mettez à jour vos informations personnelles, votre photo et votre mot de passe.</p>
+</div>
+
+<div class="content-container">
+    @if (isLoading)
+    {
+        <div class="loading-section">
+            <div class="spinner-large"></div>
+            <p>Chargement des données du profil...</p>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span>Erreur : @errorMessage</span>
+        </div>
+        <button class="btn-primary" @onclick="LoadProfileData">Réessayer</button>
+    }
+    else if (model != null)
+    {
+        <EditForm Model="@model" OnValidSubmit="HandleValidSubmit" class="profile-form-container">
+            <DataAnnotationsValidator />
+
+            <!-- PHOTO DE PROFIL -->
+            <div class="profile-card photo-card">
+                <h2 class="card-title"><i class="fas fa-camera"></i> Photo de Profil</h2>
+
+                <div class="photo-section">
+                    <div class="photo-preview-large">
+                        @if (!string.IsNullOrEmpty(photoPreview))
+                        {
+                            <img src="@photoPreview" alt="Aperçu" />
+                            <button type="button" class="btn-remove-photo" @onclick="RemovePhoto">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        }
+                        else if (!string.IsNullOrEmpty(model.Photo))
+                        {
+                            <img src="@model.Photo" alt="Photo actuelle" />
+                        }
+                        else
+                        {
+                            <div class="photo-placeholder">
+                                <i class="fas fa-user-circle"></i>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="photo-controls">
+                        <InputFile OnChange="HandlePhotoSelected" accept="image/*" class="file-input" id="photo-upload" />
+                        <label for="photo-upload" class="btn btn-secondary">
+                            <i class="fas fa-camera"></i>
+                            <span>@(selectedPhotoName ?? "Choisir une photo")</span>
+                        </label>
+
+                        @if (isUploadingPhoto)
+                        {
+                            <div class="upload-status">
+                                <span class="spinner-small"></span>
+                                <span>Upload en cours...</span>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(photoUploadMessage))
+                        {
+                            <p class="file-message @(photoUploadSuccess ? "success" : "error")">
+                                @photoUploadMessage
+                            </p>
+                        }
+
+                        <small class="form-text">JPG, PNG ou GIF (Max 2MB)</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INFORMATIONS DE BASE -->
+            <div class="profile-card">
+                <h2 class="card-title"><i class="fas fa-user"></i> Informations de Base</h2>
+
+                <div class="form-group">
+                    <label for="fullName">Nom Complet *</label>
+                    <div class="input-with-icon">
+                        <i class="fas fa-user"></i>
+                        <InputText id="fullName" @bind-Value="model.FullName" class="form-control" placeholder="Votre nom complet" />
+                    </div>
+                    <ValidationMessage For="@(() => model.FullName)" />
+                </div>
+
+                <div class="form-group">
+                    <label for="phoneNumber">Numéro de Téléphone</label>
+                    <div class="input-with-icon">
+                        <i class="fas fa-phone"></i>
+                        <InputText id="phoneNumber" @bind-Value="model.PhoneNumber" class="form-control" placeholder="+216 XX XXX XXX" />
+                    </div>
+                    <ValidationMessage For="@(() => model.PhoneNumber)" />
+                </div>
+            </div>
+
+            <!-- CHANGEMENT DE MOT DE PASSE -->
+            <div class="profile-card">
+                <div class="card-header-with-toggle">
+                    <h2 class="card-title"><i class="fas fa-lock"></i> Sécurité et Mot de Passe</h2>
+                    <button type="button" class="btn-toggle" @onclick="TogglePasswordSection">
+                        <i class="fas @(showPasswordSection ? "fa-chevron-up" : "fa-chevron-down")"></i>
+                        @(showPasswordSection ? "Masquer" : "Modifier le mot de passe")
+                    </button>
+                </div>
+
+                @if (showPasswordSection)
+                {
+                    <div class="password-section">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Laissez ces champs vides si vous ne souhaitez pas changer votre mot de passe.</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="currentPassword">Mot de Passe Actuel</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-key"></i>
+                                <InputText type="@(showCurrentPassword ? "text" : "password")"
+                                           id="currentPassword"
+                                           @bind-Value="model.CurrentPassword"
+                                           class="form-control"
+                                           placeholder="Entrez votre mot de passe actuel" />
+                                <button type="button" class="btn-toggle-password" @onclick="() => showCurrentPassword = !showCurrentPassword">
+                                    <i class="fas @(showCurrentPassword ? "fa-eye-slash" : "fa-eye")"></i>
+                                </button>
+                            </div>
+                            <ValidationMessage For="@(() => model.CurrentPassword)" />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="newPassword">Nouveau Mot de Passe</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-lock"></i>
+                                <InputText type="@(showNewPassword ? "text" : "password")"
+                                           id="newPassword"
+                                           @bind-Value="model.NewPassword"
+                                           class="form-control"
+                                           placeholder="Minimum 6 caractères" />
+                                <button type="button" class="btn-toggle-password" @onclick="() => showNewPassword = !showNewPassword">
+                                    <i class="fas @(showNewPassword ? "fa-eye-slash" : "fa-eye")"></i>
+                                </button>
+                            </div>
+                            <ValidationMessage For="@(() => model.NewPassword)" />
+                            @if (!string.IsNullOrEmpty(model.NewPassword))
+                            {
+                                <div class="password-strength">
+                                    <div class="strength-bar">
+                                        <div class="strength-fill @GetPasswordStrength(model.NewPassword)"></div>
+                                    </div>
+                                    <span class="strength-text">@GetPasswordStrengthText(model.NewPassword)</span>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirmPassword">Confirmer le Nouveau Mot de Passe</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-check-circle"></i>
+                                <InputText type="@(showConfirmPassword ? "text" : "password")"
+                                           id="confirmPassword"
+                                           @bind-Value="model.ConfirmPassword"
+                                           class="form-control"
+                                           placeholder="Confirmez votre nouveau mot de passe" />
+                                <button type="button" class="btn-toggle-password" @onclick="() => showConfirmPassword = !showConfirmPassword">
+                                    <i class="fas @(showConfirmPassword ? "fa-eye-slash" : "fa-eye")"></i>
+                                </button>
+                            </div>
+                            <ValidationMessage For="@(() => model.ConfirmPassword)" />
+                        </div>
+
+                        <div class="password-requirements">
+                            <p><strong>Exigences du mot de passe :</strong></p>
+                            <ul>
+                                <li class="@(model.NewPassword?.Length >= 6 ? "valid" : "")">
+                                    <i class="fas fa-check-circle"></i> Minimum 6 caractères
+                                </li>
+                                <li class="@(HasUpperCase(model.NewPassword) ? "valid" : "")">
+                                    <i class="fas fa-check-circle"></i> Au moins une majuscule
+                                </li>
+                                <li class="@(HasNumber(model.NewPassword) ? "valid" : "")">
+                                    <i class="fas fa-check-circle"></i> Au moins un chiffre
+                                </li>
+                                <li class="@(model.NewPassword == model.ConfirmPassword && !string.IsNullOrEmpty(model.NewPassword) ? "valid" : "")">
+                                    <i class="fas fa-check-circle"></i> Les mots de passe correspondent
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- BOUTONS D'ACTION -->
+            <div class="form-actions">
+                <button type="button" class="btn-secondary" @onclick="LoadProfileData" disabled="@isSubmitting">
+                    <i class="fas fa-undo"></i>
+                    <span>Annuler</span>
+                </button>
+                <button type="submit" class="btn-primary" disabled="@(isSubmitting || isUploadingPhoto)">
+                    @if (isSubmitting)
+                    {
+                        <span class="spinner-small"></span>
+                        <span>Enregistrement...</span>
+                    }
+                    else
+                    {
+                        <i class="fas fa-save"></i>
+                        <span>Enregistrer les modifications</span>
+                    }
+                </button>
+            </div>
+
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <div class="alert alert-success mt-4">
+                    <i class="fas fa-check-circle"></i>
+                    <span>@successMessage</span>
+                </div>
+            }
+
+        </EditForm>
+    }
+</div>
+
+<style>
+    :root {
+        --primary-color: #50A5B1;
+        --secondary-color: #F1600D;
+        --success-color: #10b981;
+        --danger-color: #ef4444;
+        --warning-color: #f59e0b;
+        --dark-color: #1A265A;
+        --text-color: #374151;
+        --text-light: #6B7280;
+        --border-color: #E5E7EB;
+        --background-color: #F3F4F6;
+    }
+
+    .profile-page-header {
+        margin-bottom: 30px;
+    }
+
+    .page-title {
+        font-size: 32px;
+        font-weight: 800;
+        color: var(--dark-color);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .page-subtitle {
+        color: var(--text-light);
+        font-size: 16px;
+    }
+
+    .content-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .profile-form-container {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .profile-card {
+        background: white;
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        border: 1px solid var(--border-color);
+    }
+
+    .card-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--dark-color);
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .card-header-with-toggle {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .btn-toggle {
+        padding: 8px 16px;
+        background: var(--background-color);
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-color);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .btn-toggle:hover {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+    .photo-section {
+        display: flex;
+        gap: 30px;
+        align-items: flex-start;
+    }
+
+    .photo-preview-large {
+        position: relative;
+        width: 180px;
+        height: 180px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 4px solid var(--border-color);
+        flex-shrink: 0;
+    }
+
+        .photo-preview-large img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .photo-placeholder {
+        width: 100%;
+        height: 100%;
+        background: var(--background-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 80px;
+        color: var(--text-light);
+    }
+
+    .btn-remove-photo {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--danger-color);
+        color: white;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+    }
+
+        .btn-remove-photo:hover {
+            transform: scale(1.1);
+        }
+
+    .photo-controls {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .file-input {
+        display: none;
+    }
+
+    .btn {
+        padding: 12px 24px;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: none;
+    }
+
+    .btn-secondary {
+        background: var(--background-color);
+        color: var(--text-color);
+        border: 2px solid var(--border-color);
+    }
+
+        .btn-secondary:hover {
+            background: var(--secondary-color);
+            color: white;
+            border-color: var(--secondary-color);
+        }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--dark-color);
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+    .input-with-icon {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+        .input-with-icon > i {
+            position: absolute;
+            left: 16px;
+            color: var(--text-light);
+            font-size: 16px;
+        }
+
+        .input-with-icon .form-control {
+            padding-left: 48px;
+        }
+
+    .form-control {
+        width: 100%;
+        padding: 12px 16px;
+        border: 2px solid var(--border-color);
+        border-radius: 10px;
+        font-size: 15px;
+        transition: all 0.3s;
+    }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(80, 165, 177, 0.1);
+        }
+
+    .btn-toggle-password {
+        position: absolute;
+        right: 12px;
+        background: none;
+        border: none;
+        color: var(--text-light);
+        cursor: pointer;
+        padding: 8px;
+        transition: color 0.3s;
+    }
+
+        .btn-toggle-password:hover {
+            color: var(--primary-color);
+        }
+
+    .password-section {
+        padding-top: 20px;
+        border-top: 2px solid var(--border-color);
+    }
+
+    .password-strength {
+        margin-top: 8px;
+    }
+
+    .strength-bar {
+        height: 6px;
+        background: var(--border-color);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-bottom: 4px;
+    }
+
+    .strength-fill {
+        height: 100%;
+        transition: all 0.3s;
+    }
+
+        .strength-fill.weak {
+            width: 33%;
+            background: var(--danger-color);
+        }
+
+        .strength-fill.medium {
+            width: 66%;
+            background: var(--warning-color);
+        }
+
+        .strength-fill.strong {
+            width: 100%;
+            background: var(--success-color);
+        }
+
+    .strength-text {
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .password-requirements {
+        background: var(--background-color);
+        padding: 16px;
+        border-radius: 10px;
+        margin-top: 16px;
+    }
+
+        .password-requirements p {
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+
+        .password-requirements ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .password-requirements li {
+            padding: 6px 0;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+            .password-requirements li i {
+                color: var(--text-light);
+            }
+
+            .password-requirements li.valid {
+                color: var(--success-color);
+            }
+
+                .password-requirements li.valid i {
+                    color: var(--success-color);
+                }
+
+    .form-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: flex-end;
+        padding-top: 20px;
+    }
+
+    .btn-primary {
+        padding: 14px 32px;
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--dark-color) 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(80, 165, 177, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+    .alert {
+        padding: 16px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+
+    .alert-info {
+        background: #e0f2fe;
+        color: #075985;
+        border: 2px solid #0284c7;
+    }
+
+    .alert-success {
+        background: #d1fae5;
+        color: #065f46;
+        border: 2px solid var(--success-color);
+    }
+
+    .alert-error {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 2px solid var(--danger-color);
+    }
+
+    .spinner-small {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255,255,255,0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.6s linear infinite;
+    }
+
+    @@keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .loading-section {
+        text-align: center;
+        padding: 60px 20px;
+    }
+
+    .spinner-large {
+        width: 64px;
+        height: 64px;
+        border: 6px solid var(--border-color);
+        border-top-color: var(--primary-color);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+    }
+
+    .form-text {
+        font-size: 13px;
+        color: var(--text-light);
+        margin-top: 6px;
+        display: block;
+    }
+
+    .file-message {
+        font-size: 14px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-weight: 600;
+    }
+
+        .file-message.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .file-message.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+    .upload-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--primary-color);
+        font-weight: 600;
+    }
+
+    .validation-message {
+        color: var(--danger-color);
+        font-size: 13px;
+        margin-top: 6px;
+        font-weight: 600;
+    }
+
+    @@media (max-width: 768px) {
+        .photo-section {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .form-actions {
+            flex-direction: column;
+        }
+
+            .form-actions button {
+                width: 100%;
+            }
+    }
+</style>
+
+@code {
+    private UpdateProfileDTO model = new();
+    private bool isLoading = true;
+    private bool isSubmitting = false;
+    private bool isUploadingPhoto = false;
+    private bool showPasswordSection = false;
+    private bool showCurrentPassword = false;
+    private bool showNewPassword = false;
+    private bool showConfirmPassword = false;
+
+    private string errorMessage = "";
+    private string successMessage = "";
+    private string photoUploadMessage = "";
+    private bool photoUploadSuccess = false;
+    private string? photoPreview = null;
+    private string? selectedPhotoName = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProfileData();
+    }
+
+    private async Task LoadProfileData()
+    {
+        isLoading = true;
+        errorMessage = "";
+        successMessage = "";
+
+        try
+        {
+            model = await ProfileService.GetProfileAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Erreur au chargement du profil: {ex.Message}";
+            model = new UpdateProfileDTO
+            {
+                FullName = await JS.InvokeAsync<string>("localStorage.getItem", "userName") ?? "Participant"
+            };
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandlePhotoSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file == null) return;
+
+        if (file.Size > 2 * 1024 * 1024)
+        {
+            photoUploadMessage = "La photo ne doit pas dépasser 2MB";
+            photoUploadSuccess = false;
+            return;
+        }
+
+        if (!file.ContentType.StartsWith("image/"))
+        {
+            photoUploadMessage = "Veuillez sélectionner une image valide";
+            photoUploadSuccess = false;
+            return;
+        }
+
+        isUploadingPhoto = true;
+        selectedPhotoName = file.Name;
+        photoUploadMessage = "";
+
+        try
+        {
+            using var stream = file.OpenReadStream(maxAllowedSize: 2 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var imageBytes = ms.ToArray();
+            var base64String = Convert.ToBase64String(imageBytes);
+
+            photoPreview = $"data:{file.ContentType};base64,{base64String}";
+            model.Photo = photoPreview;
+
+            photoUploadSuccess = true;
+            photoUploadMessage = "Photo prête à être enregistrée";
+        }
+        catch (Exception ex)
+        {
+            photoUploadMessage = $"Erreur: {ex.Message}";
+            photoUploadSuccess = false;
+            selectedPhotoName = null;
+            photoPreview = null;
+        }
+        finally
+        {
+            isUploadingPhoto = false;
+        }
+    }
+
+    private void RemovePhoto()
+    {
+        photoPreview = null;
+        selectedPhotoName = null;
+        model.Photo = null;
+        photoUploadMessage = "";
+    }
+
+    private void TogglePasswordSection()
+    {
+        showPasswordSection = !showPasswordSection;
+
+        if (!showPasswordSection)
+        {
+            model.CurrentPassword = null;
+            model.NewPassword = null;
+            model.ConfirmPassword = null;
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        isSubmitting = true;
+        errorMessage = "";
+        successMessage = "";
+
+        try
+        {
+            await ProfileService.UpdateProfileAsync(model);
+
+            successMessage = "✅ Votre profil a été mis à jour avec succès !";
+
+            if (model.FullName != null)
+                await JS.InvokeVoidAsync("localStorage.setItem", "userName", model.FullName);
+
+            if (model.Photo != null)
+                await JS.InvokeVoidAsync("localStorage.setItem", "userPhoto", model.Photo);
+
+            await Task.Delay(1500);
+            Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+        }
+        catch (HttpRequestException httpEx)
+        {
+            errorMessage = $"❌ Échec de la mise à jour: {httpEx.Message}";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"❌ Erreur: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private string GetPasswordStrength(string? password)
+    {
+        if (string.IsNullOrEmpty(password)) return "weak";
+
+        int score = 0;
+        if (password.Length >= 6) score++;
+        if (password.Length >= 10) score++;
+        if (HasUpperCase(password)) score++;
+        if (HasNumber(password)) score++;
+        if (HasSpecialChar(password)) score++;
+
+        return score switch
+        {
+            >= 4 => "strong",
+            >= 2 => "medium",
+            _ => "weak"
+        };
+    }
+
+    private string GetPasswordStrengthText(string? password)
+    {
+        return GetPasswordStrength(password) switch
+        {
+            "strong" => "Fort ✓",
+            "medium" => "Moyen",
+            _ => "Faible"
+        };
+    }
+
+    private bool HasUpperCase(string? password) =>
+        !string.IsNullOrEmpty(password) && password.Any(char.IsUpper);
+
+    private bool HasNumber(string? password) =>
+        !string.IsNullOrEmpty(password) && password.Any(char.IsDigit);
+
+    private bool HasSpecialChar(string? password) =>
+        !string.IsNullOrEmpty(password) && password.Any(ch => !char.IsLetterOrDigit(ch));
+}

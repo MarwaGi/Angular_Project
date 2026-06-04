@@ -1,0 +1,1290 @@
+﻿@page "/admin"
+@layout AdminLayout
+@using Front.Services
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Admin")]
+@inject EventService EventService
+@inject UserService UserService
+@inject RegistrationService RegistrationService
+@inject ResultService ResultService
+@inject IJSRuntime JS
+
+<PageTitle>Admin Dashboard - RaceConnect</PageTitle>
+
+<div class="dashboard-container">
+    @if (isLoading)
+    {
+        <div class="modern-loader">
+            <div class="spinner-pulse"></div>
+            <p>Loading dashboard...</p>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert-error">
+            <i class="fas fa-exclamation-triangle"></i> @errorMessage
+            <button class="btn-retry" @onclick="LoadDashboardData">
+                <i class="fas fa-sync-alt"></i> Retry
+            </button>
+        </div>
+    }
+    else
+    {
+        <!-- HEADER -->
+        <div class="db-header">
+            <div class="db-title">
+                <h1>Pulse <span>Dashboard</span></h1>
+                <p>Real-time overview of your platform</p>
+            </div>
+            <div class="db-actions">
+                <button class="btn-refresh" @onclick="RefreshDashboard" disabled="@isRefreshing">
+                    <i class="fas fa-sync-alt @(isRefreshing ? "spinning" : "")"></i>
+                    @(isRefreshing ? "Refreshing..." : "Refresh")
+                </button>
+                <div class="db-date">
+                    <i class="far fa-calendar-alt"></i>
+                    @DateTime.Now.ToString("dd MMMM yyyy", new CultureInfo("en-US"))
+                </div>
+            </div>
+        </div>
+
+        <!-- BENTO GRID -->
+        <div class="bento-grid">
+
+            <!-- KPI 1: TOTAL USERS -->
+            <div class="bento-card kpi-card blue">
+                <div class="kpi-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="kpi-data">
+                    <span class="kpi-label">Total Users</span>
+                    <span class="kpi-value">@totalUsers</span>
+                    <span class="kpi-trend positive">
+                        <i class="fas fa-arrow-up"></i> +@GetNewUsersThisMonth()
+                    </span>
+                </div>
+            </div>
+
+            <!-- KPI 2: ORGANIZERS -->
+            <div class="bento-card kpi-card purple">
+                <div class="kpi-icon">
+                    <i class="fas fa-crown"></i>
+                </div>
+                <div class="kpi-data">
+                    <span class="kpi-label">Organizers</span>
+                    <span class="kpi-value">@totalOrganizers</span>
+                    <span class="kpi-subtitle">@GetOrganizerPercentage()% of total</span>
+                </div>
+            </div>
+
+            <!-- KPI 3: PARTICIPANTS -->
+            <div class="bento-card kpi-card orange">
+                <div class="kpi-icon">
+                    <i class="fas fa-running"></i>
+                </div>
+                <div class="kpi-data">
+                    <span class="kpi-label">Participants</span>
+                    <span class="kpi-value">@totalParticipants</span>
+                    <span class="kpi-subtitle">@GetParticipantPercentage()% of total</span>
+                </div>
+            </div>
+
+            <!-- KPI 4: ACTIVE EVENTS -->
+            <div class="bento-card kpi-card green">
+                <div class="kpi-icon">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="kpi-data">
+                    <span class="kpi-label">Active Events</span>
+                    <span class="kpi-value">@upcomingEvents</span>
+                    <span class="kpi-subtitle">@totalEvents total</span>
+                </div>
+            </div>
+
+            <!-- GROWTH CHART -->
+            <div class="bento-card chart-area">
+                <div class="card-head">
+                    <h3><i class="fas fa-chart-line"></i> Registration Growth</h3>
+                    <div class="badge-live">
+                        <span class="pulse-dot"></span>
+                        Live
+                    </div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="userGrowthChart"></canvas>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <span class="dot blue"></span>
+                        <span>New users per month</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REGISTRATION STATISTICS -->
+            <div class="bento-card stats-detailed">
+                <div class="card-head">
+                    <h3><i class="fas fa-clipboard-list"></i> Event Registrations</h3>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-icon-small green">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-number">@totalConfirmedRegistrations</span>
+                            <span class="stat-label">Confirmed</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon-small orange">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-number">@totalPendingRegistrations</span>
+                            <span class="stat-label">Pending</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon-small red">
+                            <i class="fas fa-times-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-number">@totalCancelledRegistrations</span>
+                            <span class="stat-label">Cancelled</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="progress-section">
+                    <div class="progress-label">
+                        <span>Confirmation rate</span>
+                        <strong>@GetConfirmationRate()%</strong>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: @GetConfirmationRate()%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RECENT EVENTS -->
+            <div class="bento-card list-area">
+                <div class="card-head">
+                    <h3><i class="fas fa-calendar-alt"></i> Recent Events</h3>
+                    <a href="/admin/events" class="link-view-all">View all <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="recent-list">
+                    @if (recentEvents.Any())
+                    {
+                        @foreach (var ev in recentEvents.Take(6))
+                        {
+                            <div class="event-row" @onclick="() => NavigateToEvent(ev.Id)">
+                                <div class="date-box @(ev.DateTime > DateTime.Now ? "upcoming" : "past")">
+                                    <span class="d">@ev.DateTime.Day</span>
+                                    <span class="m">@ev.DateTime.ToString("MMM", new CultureInfo("en-US")).ToUpper()</span>
+                                </div>
+                                <div class="event-details">
+                                    <span class="name">@ev.Title</span>
+                                    <span class="loc">
+                                        <i class="fas fa-map-marker-alt"></i> @ev.Location
+                                    </span>
+                                </div>
+                                <span class="status-badge @(ev.DateTime > DateTime.Now ? "upcoming" : "past")">
+                                    @(ev.DateTime > DateTime.Now ? "Upcoming" : "Completed")
+                                </span>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="empty-message">
+                            <i class="fas fa-calendar-times"></i>
+                            <p>No events available</p>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- RACES SUMMARY -->
+            <div class="bento-card stats-mini">
+                <div class="card-head">
+                    <h3><i class="fas fa-flag-checkered"></i> Races Summary</h3>
+                </div>
+                <div class="mini-grid">
+                    <div class="mini-item upcoming-item">
+                        <div class="mini-icon">
+                            <i class="fas fa-calendar-plus"></i>
+                        </div>
+                        <span class="v">@upcomingEvents</span>
+                        <span class="l">Upcoming</span>
+                    </div>
+                    <div class="mini-item past-item">
+                        <div class="mini-icon">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <span class="v">@pastEvents</span>
+                        <span class="l">Completed</span>
+                    </div>
+                </div>
+                <div class="mini-total">
+                    Total: <strong>@totalEvents</strong> events
+                </div>
+            </div>
+
+            <!-- PUBLISHED RESULTS -->
+            <div class="bento-card stats-mini">
+                <div class="card-head">
+                    <h3><i class="fas fa-trophy"></i> Results</h3>
+                </div>
+                <div class="mini-grid">
+                    <div class="mini-item results-item">
+                        <div class="mini-icon">
+                            <i class="fas fa-medal"></i>
+                        </div>
+                        <span class="v">@totalResults</span>
+                        <span class="l">Published</span>
+                    </div>
+                    <div class="mini-item events-with-results">
+                        <div class="mini-icon">
+                            <i class="fas fa-chart-bar"></i>
+                        </div>
+                        <span class="v">@eventsWithResults</span>
+                        <span class="l">Events</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUICK ACTIONS -->
+            <div class="bento-card quick-actions">
+                <div class="card-head">
+                    <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+                </div>
+                <div class="actions-grid">
+                    <button class="action-btn" @onclick='() => Nav.NavigateTo("/admin/events/create")'>
+                        <i class="fas fa-plus-circle"></i>
+                        <span>New Event</span>
+                    </button>
+                    <button class="action-btn" @onclick='() => Nav.NavigateTo("/admin/registrations")'>
+                        <i class="fas fa-clipboard-list"></i>
+                        <span>Registrations</span>
+                    </button>
+                    <button class="action-btn" @onclick='() => Nav.NavigateTo("/admin/users")'>
+                        <i class="fas fa-users-cog"></i>
+                        <span>Users</span>
+                    </button>
+                    <button class="action-btn" @onclick='() => Nav.NavigateTo("/admin/events")'>
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Events</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    }
+</div>
+
+
+<style>
+    :root {
+        --primary-color: #50A5B1;
+        --secondary-color: #F1600D;
+        --background-color: #F3F4F6;
+        --dark-color: #1A265A;
+        --text-color: #374151;
+        --text-light: #6B7280;
+        --white: #FFFFFF;
+        --border-color: #E5E7EB;
+        --success-color: #10b981;
+        --warning-color: #f59e0b;
+        --danger-color: #ef4444;
+    }
+
+    .dashboard-container {
+        padding: 30px;
+        background: var(--background-color);
+        min-height: 100vh;
+    }
+
+    /* LOADER */
+    .modern-loader {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 60vh;
+        gap: 20px;
+    }
+
+    .spinner-pulse {
+        width: 80px;
+        height: 80px;
+        border: 8px solid #e1e8ed;
+        border-top-color: var(--primary-color);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @@keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .modern-loader p {
+        color: var(--text-color);
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    /* HEADER */
+    .db-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .db-title h1 {
+        font-size: 2.5rem;
+        font-weight: 900;
+        color: var(--dark-color);
+        letter-spacing: -1px;
+        margin: 0;
+    }
+
+        .db-title h1 span {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+    .db-title p {
+        color: var(--text-light);
+        margin: 5px 0 0 0;
+        font-size: 14px;
+    }
+
+    .db-actions {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+    }
+
+    .btn-refresh {
+        padding: 10px 20px;
+        background: var(--white);
+        border: 2px solid var(--border-color);
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-color);
+    }
+
+        .btn-refresh:hover {
+            background: var(--primary-color);
+            color: var(--white);
+            border-color: var(--primary-color);
+        }
+
+        .btn-refresh i.spinning {
+            animation: spin 1s linear infinite;
+        }
+
+    .db-date {
+        background: var(--white);
+        padding: 12px 24px;
+        border-radius: 50px;
+        font-weight: 600;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-color);
+    }
+
+    /* BENTO GRID */
+    .bento-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 25px;
+    }
+
+    .bento-card {
+        background: var(--white);
+        border-radius: 20px;
+        padding: 25px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+        border: 1px solid var(--border-color);
+        transition: all 0.3s ease;
+    }
+
+        .bento-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+        }
+
+    /* KPI CARDS */
+    .kpi-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 20px;
+    }
+
+    .kpi-icon {
+        width: 65px;
+        height: 65px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        flex-shrink: 0;
+    }
+
+    .blue .kpi-icon {
+        background: linear-gradient(135deg, var(--primary-color) 0%, #3d8c96 100%);
+        color: var(--white);
+    }
+
+    .purple .kpi-icon {
+        background: linear-gradient(135deg, var(--dark-color) 0%, #2d3b6f 100%);
+        color: var(--white);
+    }
+
+    .orange .kpi-icon {
+        background: linear-gradient(135deg, var(--secondary-color) 0%, #d95509 100%);
+        color: var(--white);
+    }
+
+    .green .kpi-icon {
+        background: linear-gradient(135deg, var(--success-color) 0%, #059669 100%);
+        color: var(--white);
+    }
+
+    .kpi-data {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .kpi-label {
+        color: var(--text-light);
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .kpi-value {
+        font-size: 2rem;
+        font-weight: 900;
+        color: var(--dark-color);
+        line-height: 1;
+    }
+
+    .kpi-trend {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+        .kpi-trend.positive {
+            color: var(--success-color);
+        }
+
+    .kpi-subtitle {
+        font-size: 12px;
+        color: var(--text-light);
+    }
+
+    /* AREAS */
+    .chart-area {
+        grid-column: span 2;
+        grid-row: span 2;
+    }
+
+    .list-area {
+        grid-column: span 2;
+        grid-row: span 2;
+    }
+
+    .stats-detailed {
+        grid-column: span 2;
+    }
+
+    .stats-mini {
+        grid-column: span 1;
+    }
+
+    .quick-actions {
+        grid-column: span 2;
+    }
+
+    /* CARD HEADER */
+    .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+        .card-head h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+    .badge-live {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: linear-gradient(135deg, var(--success-color) 0%, #059669 100%);
+        color: var(--white);
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .pulse-dot {
+        width: 8px;
+        height: 8px;
+        background: var(--white);
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+    }
+
+    @@keyframes pulse {
+        0%, 100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        50% {
+            opacity: 0.5;
+            transform: scale(1.2);
+        }
+    }
+
+    /* CHART */
+    .chart-wrapper {
+        height: 280px;
+        margin-top: 15px;
+    }
+
+    .chart-legend {
+        margin-top: 15px;
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-light);
+    }
+
+        .legend-item .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+            .legend-item .dot.blue {
+                background: var(--primary-color);
+            }
+
+    /* STATS DETAILED */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px;
+        background: #f8fafc;
+        border-radius: 12px;
+    }
+
+    .stat-icon-small {
+        width: 45px;
+        height: 45px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        color: white;
+    }
+
+        .stat-icon-small.green {
+            background: var(--success-color);
+        }
+
+        .stat-icon-small.orange {
+            background: var(--secondary-color);
+        }
+
+        .stat-icon-small.red {
+            background: var(--danger-color);
+        }
+
+    .stat-content {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .stat-number {
+        font-size: 22px;
+        font-weight: 800;
+        color: var(--dark-color);
+        line-height: 1;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        color: var(--text-light);
+        margin-top: 2px;
+    }
+
+    .progress-section {
+        background: #f8fafc;
+        padding: 15px;
+        border-radius: 12px;
+    }
+
+    .progress-label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font-size: 13px;
+    }
+
+    .progress-bar {
+        height: 10px;
+        background: var(--border-color);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary-color) 0%, var(--success-color) 100%);
+        border-radius: 10px;
+        transition: width 0.5s ease;
+    }
+
+    /* EVENTS LIST */
+    .recent-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-height: 450px;
+        overflow-y: auto;
+    }
+
+    .event-row {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 15px;
+        border-radius: 12px;
+        background: #f8fafc;
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+
+        .event-row:hover {
+            background: #e1e8ed;
+            transform: translateX(5px);
+        }
+
+    .date-box {
+        padding: 10px;
+        border-radius: 12px;
+        text-align: center;
+        min-width: 55px;
+        flex-shrink: 0;
+    }
+
+        .date-box.upcoming {
+            background: linear-gradient(135deg, var(--success-color) 0%, #059669 100%);
+            color: var(--white);
+        }
+
+        .date-box.past {
+            background: var(--border-color);
+            color: var(--text-light);
+        }
+
+        .date-box .d {
+            display: block;
+            font-weight: 900;
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        .date-box .m {
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+    .event-details {
+        flex: 1;
+    }
+
+        .event-details .name {
+            display: block;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--dark-color);
+            margin-bottom: 3px;
+        }
+
+        .event-details .loc {
+            font-size: 12px;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+    .status-badge {
+        padding: 5px 12px;
+        border-radius: 15px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+        .status-badge.upcoming {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-badge.past {
+            background: #e1e8ed;
+            color: var(--text-light);
+        }
+
+    .link-view-all {
+        color: var(--primary-color);
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        transition: gap 0.3s;
+    }
+
+        .link-view-all:hover {
+            gap: 8px;
+        }
+
+    /* MINI STATS */
+    .mini-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .mini-item {
+        background: #f8fafc;
+        padding: 20px;
+        border-radius: 15px;
+        text-align: center;
+        transition: all 0.3s;
+    }
+
+        .mini-item:hover {
+            background: #e1e8ed;
+            transform: scale(1.05);
+        }
+
+    .mini-icon {
+        width: 40px;
+        height: 40px;
+        margin: 0 auto 10px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        color: white;
+    }
+
+    .upcoming-item .mini-icon {
+        background: var(--success-color);
+    }
+
+    .past-item .mini-icon {
+        background: var(--text-light);
+    }
+
+    .results-item .mini-icon {
+        background: var(--secondary-color);
+    }
+
+    .events-with-results .mini-icon {
+        background: var(--dark-color);
+    }
+
+    .mini-item .v {
+        display: block;
+        font-weight: 900;
+        font-size: 28px;
+        color: var(--dark-color);
+        line-height: 1;
+    }
+
+    .mini-item .l {
+        font-size: 12px;
+        color: var(--text-light);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 5px;
+        display: block;
+    }
+
+    .mini-total {
+        margin-top: 15px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-light);
+        padding: 10px;
+        background: #f8fafc;
+        border-radius: 8px;
+    }
+
+    /* QUICK ACTIONS */
+    .actions-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .action-btn {
+        padding: 18px;
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--dark-color) 100%);
+        border: none;
+        border-radius: 15px;
+        color: var(--white);
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(80, 165, 177, 0.4);
+        }
+
+        .action-btn i {
+            font-size: 24px;
+        }
+
+    /* ALERT ERROR */
+    .alert-error {
+        background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+        border: 2px solid #ef4444;
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        color: #991b1b;
+        font-weight: 600;
+    }
+
+        .alert-error i {
+            font-size: 24px;
+        }
+
+    .btn-retry {
+        margin-left: auto;
+        padding: 8px 16px;
+        background: var(--white);
+        border: 2px solid var(--danger-color);
+        border-radius: 8px;
+        color: var(--danger-color);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+        .btn-retry:hover {
+            background: var(--danger-color);
+            color: var(--white);
+        }
+
+    .empty-message {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--text-light);
+    }
+
+        .empty-message i {
+            font-size: 48px;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+
+    /* RESPONSIVE */
+    @@media (max-width: 1400px) {
+        .bento-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .chart-area, .list-area {
+            grid-column: span 3;
+        }
+    }
+
+    @@media (max-width: 1024px) {
+        .bento-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .chart-area, .list-area, .quick-actions, .stats-detailed {
+            grid-column: span 2;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .bento-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .kpi-card, .chart-area, .list-area, .stats-mini, .quick-actions, .stats-detailed {
+            grid-column: span 1;
+        }
+
+        .db-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+
+<script>
+    window.initDashboardChart = (labels, data) => {
+        const canvas = document.getElementById('userGrowthChart');
+        if (!canvas) return;
+
+        let chartStatus = Chart.getChart("userGrowthChart");
+        if (chartStatus != undefined) chartStatus.destroy();
+
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 0, 400);
+        grad.addColorStop(0, 'rgba(80, 165, 177, 0.4)');
+        grad.addColorStop(1, 'rgba(80, 165, 177, 0.01)');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Nouveaux utilisateurs',
+                    data: data,
+                    borderColor: '#50A5B1',
+                    borderWidth: 3,
+                    pointRadius: 6,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#50A5B1',
+                    pointBorderWidth: 3,
+                    pointHoverRadius: 8,
+                    fill: true,
+                    backgroundColor: grad,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(26, 38, 90, 0.95)',
+                        padding: 12,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 12, weight: '600' }, color: '#6B7280' }
+                    },
+                    y: {
+                        grid: { borderDash: [5, 5], color: '#E5E7EB' },
+                        beginAtZero: true,
+                        ticks: { font: { size: 12, weight: '600' }, color: '#6B7280' }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            }
+        });
+    };
+</script>
+
+@code {
+    @inject NavigationManager Nav
+
+    private bool isLoading = true;
+    private bool isRefreshing = false;
+    private string errorMessage = "";
+
+    // Statistiques
+    private int totalUsers = 0;
+    private int totalOrganizers = 0;
+    private int totalParticipants = 0;
+    private int totalEvents = 0;
+    private int upcomingEvents = 0;
+    private int pastEvents = 0;
+    private int totalConfirmedRegistrations = 0;
+    private int totalPendingRegistrations = 0;
+    private int totalCancelledRegistrations = 0;
+    private int totalResults = 0;
+    private int eventsWithResults = 0;
+
+    private List<EventService.EventVM> recentEvents = new();
+    private List<EventService.EventVM> allEvents = new();
+    private List<UserService.UserVM> allUsers = new();
+    private Dictionary<string, int> userSignupsByMonth = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        isLoading = true;
+        errorMessage = "";
+
+        try
+        {
+            // Charger les utilisateurs
+            allUsers = await UserService.GetAllUsers() ?? new();
+            totalUsers = allUsers.Count;
+            totalOrganizers = allUsers.Count(u => u.PrimaryRole == "Organizer");
+            totalParticipants = allUsers.Count(u => u.PrimaryRole == "Participant");
+
+            // Charger les événements
+            allEvents = await EventService.GetEvents() ?? new();
+            totalEvents = allEvents.Count;
+            upcomingEvents = allEvents.Count(e => e.DateTime > DateTime.Now);
+            pastEvents = allEvents.Count(e => e.DateTime <= DateTime.Now);
+            recentEvents = allEvents.OrderByDescending(e => e.DateTime).ToList();
+
+            // Charger les statistiques d'inscriptions
+            await LoadRegistrationStats();
+
+            // Charger les statistiques de résultats
+            await LoadResultsStats();
+
+            // Préparer les données du graphique
+            PrepareChartData();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Erreur lors du chargement des données: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadRegistrationStats()
+    {
+        try
+        {
+            int confirmedCount = 0;
+            int pendingCount = 0;
+            int cancelledCount = 0;
+
+            foreach (var ev in allEvents)
+            {
+                var stats = await RegistrationService.GetEventRegistrations(ev.Id);
+                if (stats != null)
+                {
+                    confirmedCount += stats.ConfirmedRegistrations;
+                    pendingCount += stats.Registrations.Count(r => r.Status == "Pending");
+                    cancelledCount += stats.CancelledRegistrations;
+                }
+            }
+
+            totalConfirmedRegistrations = confirmedCount;
+            totalPendingRegistrations = pendingCount;
+            totalCancelledRegistrations = cancelledCount;
+        }
+        catch
+        {
+            // Si erreur, laisser à 0
+        }
+    }
+
+    private async Task LoadResultsStats()
+    {
+        try
+        {
+            int resultsCount = 0;
+            int eventsCount = 0;
+
+            foreach (var ev in allEvents)
+            {
+                try
+                {
+                    var results = await ResultService.GetManageResultsAsync(ev.Id);
+                    if (results != null && results.Any())
+                    {
+                        // Compter les résultats qui ont un Id (donc qui ont été sauvegardés)
+                        var savedResults = results.Where(r => r.Id > 0).ToList();
+                        if (savedResults.Any())
+                        {
+                            resultsCount += savedResults.Count;
+                            eventsCount++;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Ignorer les erreurs pour un événement spécifique et continuer
+                    continue;
+                }
+            }
+
+            totalResults = resultsCount;
+            eventsWithResults = eventsCount;
+        }
+        catch
+        {
+            // Si erreur globale, laisser à 0
+            totalResults = 0;
+            eventsWithResults = 0;
+        }
+    }
+
+    private void PrepareChartData()
+    {
+        var usersWithDates = allUsers.Where(u => u.RegistrationDate.HasValue);
+
+        if (usersWithDates.Any())
+        {
+            var grouped = usersWithDates
+                .GroupBy(u => new { u.RegistrationDate.Value.Year, u.RegistrationDate.Value.Month })
+                .OrderBy(g => g.Key.Year)
+                .ThenBy(g => g.Key.Month)
+                .Select(g => new
+                {
+                    Date = new DateTime(g.Key.Year, g.Key.Month, 1),
+                    Count = g.Count()
+                })
+                .ToList();
+
+            // Prendre les 12 derniers mois
+            var last12Months = grouped.TakeLast(12).ToList();
+
+            userSignupsByMonth = last12Months.ToDictionary(
+                x => x.Date.ToString("MMM yyyy", new CultureInfo("fr-FR")),
+                x => x.Count
+            );
+        }
+        else
+        {
+            // Données par défaut
+            userSignupsByMonth = new Dictionary<string, int>
+            {
+                { "Jan", 0 }, { "Fév", 0 }, { "Mar", 0 },
+                { "Avr", 0 }, { "Mai", 0 }, { "Juin", 0 }
+            };
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!isLoading && userSignupsByMonth.Any())
+        {
+            await Task.Delay(100);
+            await JS.InvokeVoidAsync("initDashboardChart",
+                userSignupsByMonth.Keys.ToArray(),
+                userSignupsByMonth.Values.ToArray());
+        }
+    }
+
+    private async Task RefreshDashboard()
+    {
+        isRefreshing = true;
+        await LoadDashboardData();
+        isRefreshing = false;
+    }
+
+    private int GetNewUsersThisMonth()
+    {
+        var thisMonth = DateTime.Now.Month;
+        var thisYear = DateTime.Now.Year;
+        return allUsers.Count(u =>
+            u.RegistrationDate.HasValue &&
+            u.RegistrationDate.Value.Month == thisMonth &&
+            u.RegistrationDate.Value.Year == thisYear);
+    }
+
+    private int GetOrganizerPercentage()
+    {
+        if (totalUsers == 0) return 0;
+        return (int)((totalOrganizers * 100.0) / totalUsers);
+    }
+
+    private int GetParticipantPercentage()
+    {
+        if (totalUsers == 0) return 0;
+        return (int)((totalParticipants * 100.0) / totalUsers);
+    }
+
+    private int GetConfirmationRate()
+    {
+        var total = totalConfirmedRegistrations + totalPendingRegistrations + totalCancelledRegistrations;
+        if (total == 0) return 0;
+        return (int)((totalConfirmedRegistrations * 100.0) / total);
+    }
+
+    private void NavigateToEvent(int eventId)
+    {
+        Nav.NavigateTo($"/admin/events/{eventId}");
+    }
+}
