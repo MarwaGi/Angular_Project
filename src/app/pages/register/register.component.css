@@ -16,12 +16,11 @@
    ============================================================ */
 .register-card {
   width: min(1120px, 97vw);
-  height: min(820px, 97vh);
   display: flex;
-  overflow: hidden;
   border-radius: 18px;
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.16);
   background: #ffffff;
+  align-items: stretch;
 }
 
 /* ============================================================
@@ -31,6 +30,7 @@
   width: 45%;
   position: relative;
   flex-shrink: 0;
+  min-height: 600px;
 }
 
 .hero-image {
@@ -39,18 +39,21 @@
   object-fit: cover;
   object-position: center;
   display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 /* ============================================================
    RIGHT PANEL
    ============================================================ */
 .form-panel {
   width: 55%;
-  padding: 12px 48px 14px;
+  padding: 24px 48px 32px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  overflow-y: hidden;
   background: #ffffff;
+  border-radius: 0 18px 18px 0;
 }
 
 /* ============================================================
@@ -60,16 +63,15 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 2px;
+  margin-bottom: 8px;
 }
 
 /* Logo affiché proprement — fond transparent */
 .form-logo {
-  width: 180px;
-  height: 180px;
+  width: 120px;
+  height: 120px;
   object-fit: contain;
-  margin-bottom: -6px;
-  /* PAS de background, PAS de border-radius, PAS de box-shadow */
+  margin-bottom: 0;
 }
 
 /* ============================================================
@@ -139,6 +141,22 @@
   background: #ffffff;
   box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.13);
 }
+
+.feedback {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.feedback.success {
+  background: rgba(56, 161, 105, 0.12);
+  color: #2f855a;
+}
+
+.feedback.error {
+  background: rgba(229, 62, 62, 0.08);
+  color: #c53030;
+}
 .error {
   color: #e53e3e;
   font-size: 0.72rem;
@@ -147,7 +165,7 @@
   padding-left: 4px;
 }
 /* ============================================================
-   BOUTON — force couleur SportRush (override Material)
+   BOUTON SUBMIT
    ============================================================ */
 .submit-btn {
   width: 100%;
@@ -155,32 +173,43 @@
   margin-top: 4px;
   border: none;
   border-radius: 12px;
-  background: #004E89 !important;
-  color: #ffffff !important;
-  font-size: 1.02rem !important;
-  font-weight: 700 !important;
+  background-color: #36739d;
+  color: #ffffff;
+  font-size: 1.02rem;
+  font-weight: 700;
   letter-spacing: 0.4px;
   cursor: pointer;
   transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 5px 12px rgba(0, 78, 137, 0.16);
+  box-shadow: 0 5px 12px rgba(26, 101, 158, 0.35);
   font-family: "Inter", "Segoe UI", sans-serif;
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  text-align: center;
+  padding: 0;
+  /* Annuler tous les styles Material possibles */
+  min-width: unset;
+  line-height: normal;
+  text-transform: none;
+  overflow: visible;
 }
 
-.submit-btn:hover:not(:disabled) {
-  background: #003d6a !important;
+.submit-btn:hover {
+  background-color: #2a5c7e;
   transform: translateY(-2px);
-  box-shadow: 0 7px 16px rgba(0, 78, 137, 0.2);
+  box-shadow: 0 7px 16px rgba(26, 101, 158, 0.45);
 }
 
-.submit-btn:active:not(:disabled) {
+.submit-btn:active {
   transform: translateY(0);
 }
 
 .submit-btn:disabled {
-  opacity: 0.55 !important;
   cursor: not-allowed;
+  opacity: 0.7;
   transform: none;
 }
+
 
 .google-btn {
   width: 100%;

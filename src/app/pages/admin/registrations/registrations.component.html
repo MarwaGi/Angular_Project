@@ -1,0 +1,114 @@
+<div class="reg-page">
+
+  <!-- ══ HEADER ══ -->
+  <div class="page-hdr">
+    <div>
+      <h2 class="page-title">Inscriptions</h2>
+      <p class="page-sub">{{ registrations.length }} inscriptions au total</p>
+    </div>
+    <div class="pending-badge">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+      {{ pendingCount }} en attente
+    </div>
+  </div>
+
+  <!-- ══ FILTERS ══ -->
+  <div class="filters-bar">
+    <div class="search-wrap">
+      <svg class="search-ico" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input class="search-input" type="search" [(ngModel)]="searchQuery" placeholder="Rechercher une inscription..." />
+    </div>
+    <select class="filter-sel" [(ngModel)]="filterStatus">
+      <option value="">Tous les statuts</option>
+      <option value="pending">En attente</option>
+      <option value="approved">Approuvé</option>
+      <option value="rejected">Refusé</option>
+    </select>
+    <select class="filter-sel" [(ngModel)]="filterEvent">
+      <option value="">Tous les événements</option>
+      <option *ngFor="let ev of uniqueEvents" [value]="ev">{{ ev }}</option>
+    </select>
+  </div>
+
+  <!-- ══ LISTE CARDS ══ -->
+  <div class="reg-list">
+    <div class="reg-card" *ngFor="let r of filteredRegistrations" [class.card-pending]="r.status === 'pending'">
+
+      <div class="r-av" [style.background]="r.color">{{ r.initials }}</div>
+
+      <div class="r-info">
+        <div class="r-top">
+          <span class="r-name">{{ r.name }}</span>
+          <span class="r-bib">{{ r.bib }}</span>
+        </div>
+        <div class="r-event">{{ r.event }}</div>
+        <div class="r-date">
+          <svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+          {{ r.date }}
+        </div>
+      </div>
+
+      <div class="r-right">
+
+        <div class="status-approved" *ngIf="r.status === 'approved'">
+          <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+          Approuvé
+        </div>
+
+        <div class="r-actions" *ngIf="r.status === 'pending'">
+          <button class="btn-ok" title="Accepter" (click)="openModal('approve', r)">
+            <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+          </button>
+          <button class="btn-no" title="Refuser" (click)="openModal('reject', r)">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+
+        <div class="status-rejected" *ngIf="r.status === 'rejected'">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          Refusé
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" *ngIf="filteredRegistrations.length === 0">
+      <p>Aucune inscription ne correspond aux filtres.</p>
+    </div>
+  </div>
+
+  <!-- ══ MODAL ══ -->
+  <div class="admin-modal-backdrop" *ngIf="modalOpen" (click)="closeModal()">
+    <section class="admin-modal" (click)="$event.stopPropagation()">
+      <div class="admin-modal__head">
+        <div>
+          <h3 class="admin-modal__title">
+            {{ modalMode === 'approve' ? "Approuver l'inscription" : "Refuser l'inscription" }}
+          </h3>
+          <p class="admin-modal__subtitle">
+            {{ modalMode === 'approve' ? 'Valide la demande et met à jour le statut.' : 'Refuse la demande et garde une action claire.' }}
+          </p>
+        </div>
+        <div class="admin-modal__icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        </div>
+      </div>
+
+      <div class="admin-modal__body">
+        <p style="margin:0;color:#5f7488;font-size:0.95rem;line-height:1.6;">
+          {{ modalMode === 'approve' ? "Confirmer l'approbation pour" : 'Confirmer le refus pour' }}
+          <strong>{{ selectedRegistration?.name }}</strong>
+          ({{ selectedRegistration?.event }}).
+        </p>
+      </div>
+
+      <div class="admin-modal__actions">
+        <button class="admin-modal__btn admin-modal__btn--ghost" type="button" (click)="closeModal()">Annuler</button>
+        <button class="admin-modal__btn admin-modal__btn--primary" type="button" (click)="confirmAction()" *ngIf="modalMode === 'approve'">Approuver</button>
+        <button class="admin-modal__btn admin-modal__btn--danger" type="button" (click)="confirmAction()" *ngIf="modalMode === 'reject'">Refuser</button>
+      </div>
+    </section>
+  </div>
+
+</div>

@@ -1,0 +1,142 @@
+<div class="admin-shell">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar" [class.sidebar-collapsed]="sidebarCollapsed">
+
+    <!-- Brand block -->
+    <div class="sb-brand">
+      <div class="sb-logo">
+        <img src="assets/logo-SportRush.png" alt="SportRush" />
+      </div>
+    </div>
+
+    <!-- Nav items -->
+    <nav class="sb-nav">
+
+      <a class="sb-item" routerLink="/admin/dashboard" routerLinkActive="active"
+         [routerLinkActiveOptions]="{exact:true}" data-tip="Dashboard">
+        <span class="sb-ico">
+          <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        </span>
+        <span class="sb-lbl">Dashboard</span>
+      </a>
+
+      <a class="sb-item" routerLink="/admin/events" routerLinkActive="active" data-tip="Événements">
+        <span class="sb-ico">
+          <svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+        </span>
+        <span class="sb-lbl">Événements</span>
+      </a>
+
+      <a class="sb-item" routerLink="/admin/registrations" routerLinkActive="active" data-tip="Inscriptions">
+        <span class="sb-ico">
+          <svg viewBox="0 0 24 24"><path d="M14 6l-1-2H5v17h2v-7h5l1 2h7V6h-6zm4 8h-4l-1-2H7V6h5l1 2h5v6z"/></svg>
+        </span>
+        <span class="sb-lbl">Inscriptions</span>
+      </a>
+
+      <a class="sb-item" routerLink="/admin/results" routerLinkActive="active" data-tip="Résultats">
+        <span class="sb-ico">
+          <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        </span>
+        <span class="sb-lbl">Résultats</span>
+      </a>
+
+      <div class="sb-sep"></div>
+
+      <a class="sb-item" routerLink="/admin/users" routerLinkActive="active" data-tip="Utilisateurs">
+        <span class="sb-ico">
+          <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        </span>
+        <span class="sb-lbl">Utilisateurs</span>
+      </a>
+
+    </nav>
+
+    <!-- Footer : avatar A + logout -->
+    <div class="sb-foot">
+      <button class="sb-logout-btn" routerLink="/login">
+        <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+        <span class="sb-logout-text">Déconnexion</span>
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- ══ MAIN AREA ══ -->
+  <div class="main-area">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+
+      <div class="tb-left">
+        <button class="tb-hamburger" (click)="toggleSidebar()" title="Toggle menu">
+          <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+        </button>
+        <span class="tb-page-title">{{ currentPage }}</span>
+        <span class="tb-page-sub">Bienvenue dans SportRush Admin</span>
+      </div>
+
+      <!-- Centre : search arrondi -->
+      <div class="tb-search">
+        <svg class="si" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input type="search" placeholder="Rechercher..." />
+      </div>
+
+      <!-- Droite -->
+      <div class="tb-right">
+
+        <!-- btn mail avec badge point -->
+        <button class="tb-btn" title="Messages">
+          <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+          <span class="tb-dot dot-b"></span>
+        </button>
+
+        <!-- btn notif avec badge point -->
+        <button class="tb-btn" title="Notifications">
+          <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+          <span class="tb-dot dot-o"></span>
+        </button>
+
+        <div class="tb-div"></div>
+
+        <!-- Pill user avec dropdown -->
+        <div class="tb-user" [class.open]="showDropdown" (click)="toggleDropdown($event)">
+          <div class="tb-uav">A</div>
+          <div>
+            <span class="tb-uname">Admin SportRush</span>
+            <span class="tb-urole">Administrateur</span>
+          </div>
+          <svg class="tb-chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+
+          <div class="tb-dd" *ngIf="showDropdown" (click)="$event.stopPropagation()">
+            <div class="dd-head">
+              <span class="dd-name">Admin SportRush</span>
+              <span class="dd-email">admin@sportrush.tn</span>
+            </div>
+            <a class="dd-item">
+              <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+              Mon profil
+            </a>
+            <a class="dd-item">
+              <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+              Paramètres
+            </a>
+            <div class="dd-sep"></div>
+            <button class="dd-item dd-red" routerLink="/login">
+              <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+              Déconnexion
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- Page content -->
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+
+  </div>
+</div>

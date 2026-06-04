@@ -1,0 +1,133 @@
+<div class="dash">
+
+  <!-- ══ 4 KPI CARDS 2x2 ══ -->
+  <div class="kpi-row">
+
+    <!-- Événements -->
+    <div class="kpi kpi-1">
+      <div class="kpi-ico" style="background:rgba(255,107,53,0.12);color:#FF6B35">
+        <svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-val">42</span>
+        <span class="kpi-lbl">Événements</span>
+      </div>
+      <span class="kpi-trend">
+        <svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></svg>
+        +12%
+      </span>
+    </div>
+
+    <!-- Inscriptions -->
+    <div class="kpi kpi-2">
+      <div class="kpi-ico" style="background:rgba(0,78,137,0.10);color:#004E89">
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-val">1284</span>
+        <span class="kpi-lbl">Inscriptions</span>
+      </div>
+      <span class="kpi-trend">
+        <svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></svg>
+        +18%
+      </span>
+    </div>
+
+    <!-- Résultats -->
+    <div class="kpi kpi-3">
+      <div class="kpi-ico" style="background:rgba(26,101,158,0.10);color:#1A659E">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-val">856</span>
+        <span class="kpi-lbl">Résultats</span>
+      </div>
+      <span class="kpi-trend">
+        <svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></svg>
+        +9%
+      </span>
+    </div>
+
+    <!-- Utilisateurs -->
+    <div class="kpi kpi-4">
+      <div class="kpi-ico" style="background:rgba(247,197,159,0.30);color:#c07832">
+        <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-val">3421</span>
+        <span class="kpi-lbl">Utilisateurs</span>
+      </div>
+      <span class="kpi-trend">
+        <svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></svg>
+        +5%
+      </span>
+    </div>
+
+  </div>
+
+  <!-- ══ 2 CHARTS côte à côte ══ -->
+  <div class="charts-row">
+
+    <!-- Doughnut — Événements par type -->
+    <div class="card chart-sm">
+      <div class="card-head">
+        <h3 class="card-title">Événements par type</h3>
+        <p class="card-sub">Répartition</p>
+      </div>
+      <div class="pie-box"><canvas #pieChart></canvas></div>
+      <div class="legend">
+        <div class="leg-item" *ngFor="let l of pieLegend">
+          <span class="leg-dot" [style.background]="l.color"></span>
+          <span class="leg-name">{{ l.label }}</span>
+          <span class="leg-val">{{ l.value }}%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bar — Inscriptions mensuelles -->
+    <div class="card chart-lg">
+      <div class="card-head">
+        <h3 class="card-title">Inscriptions mensuelles</h3>
+        <p class="card-sub">Jan – Avr</p>
+      </div>
+      <div class="bar-box"><canvas #barChart></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- ══ TABLE Événements récents ══ -->
+  <div class="card table-card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Événements récents</h3>
+        <p class="card-sub">{{ recentEvents.length }} événements</p>
+      </div>
+      <a class="see-all" routerLink="/admin/events">Voir tout
+        <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+      </a>
+    </div>
+    <div class="table-wrap">
+      <table class="dtable">
+        <thead>
+          <tr>
+            <th>Titre</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let e of recentEvents">
+            <td class="td-title">{{ e.title }}</td>
+            <td><span class="type-badge">{{ e.type }}</span></td>
+            <td class="td-soft">{{ e.date }}</td>
+            <td>
+              <span class="status-badge" [ngClass]="'s-'+e.status">{{ e.statusLabel }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

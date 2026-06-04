@@ -1,0 +1,338 @@
+/* ============================================================
+   PAGE
+   ============================================================ */
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e8edf5 0%, #f5f0eb 100%);
+  padding: 16px;
+  font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+/* ============================================================
+   CARD
+   ============================================================ */
+.login-card {
+  width: min(1120px, 97vw);
+  height: min(700px, 97vh);
+  display: flex;
+  overflow: hidden;
+  border-radius: 18px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.16);
+  background: #ffffff;
+}
+
+/* ============================================================
+   LEFT PANEL — Image
+   ============================================================ */
+.visual-panel {
+  width: 45%;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.hero-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.image-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.overlay-text {
+  color: #ffffff;
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ============================================================
+   RIGHT PANEL — Form
+   ============================================================ */
+.form-panel {
+  width: 55%;
+  padding: 12px 56px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+  background: #ffffff;
+}
+
+/* ============================================================
+   BRAND BLOCK
+   ============================================================ */
+.brand-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 0;
+}
+
+.form-logo {
+  width: 220px;
+  height: 220px;
+  object-fit: contain;
+  margin-bottom: -10px;
+}
+
+/* ============================================================
+   WELCOME TITLE
+   ============================================================ */
+.welcome-title {
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 20px;
+}
+
+/* ============================================================
+   FORM
+   ============================================================ */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.feedback {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.feedback.error {
+  background: rgba(229, 62, 62, 0.08);
+  color: #c53030;
+}
+
+.error {
+  color: #e53e3e;
+  font-size: 0.78rem;
+  min-height: 0;
+  line-height: 1.15;
+  padding-left: 4px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-group label {
+  color: #1a1a1a;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.input-wrapper {
+  position: relative;
+}
+
+.field-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: #7d8a9c;
+  pointer-events: none;
+}
+
+.field-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: currentColor;
+}
+
+.field-group input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px 0 42px;
+  border: 1.5px solid #dce3ed;
+  border-radius: 12px;
+  font-size: 1rem;
+  color: #1a1a1a;
+  background: #fbfcfe;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  box-sizing: border-box;
+  font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.field-group input::placeholder {
+  color: #a0aab8;
+}
+
+.field-group input:focus {
+  border-color: #FF6B35;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.13);
+}
+
+/* ============================================================
+   FORGOT PASSWORD
+   ============================================================ */
+.forgot-link {
+  align-self: flex-end;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #36739d;
+  text-decoration: none;
+  margin-top: -6px;
+  transition: color 0.2s;
+}
+
+.forgot-link:hover {
+  color: #FF6B35;
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.submit-btn {
+  width: 100%;
+  height: 48px;
+  margin-top: 2px;
+  border: none;
+  border-radius: 12px;
+  background-color: #36739d;
+  color: #ffffff;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 5px 12px rgba(26, 101, 158, 0.35);
+  font-family: "Inter", "Segoe UI", sans-serif;
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  text-align: center;
+  padding: 0;
+  min-width: unset;
+  line-height: normal;
+  text-transform: none;
+}
+
+.submit-btn:hover {
+  background-color: #2a5c7e;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(26, 101, 158, 0.45);
+}
+
+.submit-btn:active {
+  transform: translateY(0);
+}
+
+.submit-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+  transform: none;
+}
+
+.google-btn {
+  width: 100%;
+  height: 44px;
+  border: 1.5px solid #dce3ed;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1a1a1a;
+  font-size: 0.97rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.google-btn:hover {
+  border-color: #c6d2e2;
+  background: #f8fbff;
+  box-shadow: 0 3px 10px rgba(0, 78, 137, 0.1);
+}
+
+.google-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.google-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ============================================================
+   REGISTER LINK
+   ============================================================ */
+.register-link {
+  text-align: center;
+  margin-top: 12px;
+  color: #1a1a1a;
+  font-size: 0.95rem;
+}
+
+.register-link a {
+  color: #004E89;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.register-link a:hover {
+  color: #FF6B35;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 860px) {
+  .login-card {
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+  }
+
+  .visual-panel {
+    width: 100%;
+    height: 220px;
+  }
+
+  .form-panel {
+    width: 100%;
+    padding: 20px 24px 28px;
+  }
+
+  .form-logo {
+    width: 150px;
+    height: 150px;
+  }
+
+  .overlay-text {
+    font-size: 1.8rem;
+  }
+}

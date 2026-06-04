@@ -1,0 +1,200 @@
+<div class="ev-page">
+
+  <!-- ══ HEADER ══ -->
+  <div class="page-hdr">
+    <div>
+      <h2 class="page-title">Événements</h2>
+      <p class="page-sub">{{ filteredEvents.length }} / {{ events.length }} événements</p>
+    </div>
+    <div class="hdr-btns">
+      <button class="btn-filter" (click)="loadEvents()" title="Rafraîchir">
+        <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        Rafraîchir
+      </button>
+      <button class="btn-create" (click)="openCreate()">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        Créer un événement
+      </button>
+    </div>
+  </div>
+
+  <!-- Erreur globale -->
+  <div class="feedback error" *ngIf="errorMessage && !modalOpen">{{ errorMessage }}</div>
+
+  <!-- ══ FILTERS ══ -->
+  <div class="filters-bar">
+    <div class="search-wrap">
+      <svg class="search-ico" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input class="search-input" type="search" [(ngModel)]="searchQuery" placeholder="Rechercher un événement..." />
+    </div>
+    <select class="filter-sel" [(ngModel)]="filterType">
+      <option value="">Tous les types</option>
+      <option value="Marathon">Marathon</option>
+      <option value="Trail">Trail</option>
+      <option value="Course 10km">Course 10km</option>
+      <option value="Semi-marathon">Semi-marathon</option>
+      <option value="Sprint">Sprint</option>
+      <option value="Triathlon">Triathlon</option>
+    </select>
+    <select class="filter-sel" [(ngModel)]="filterStatus">
+      <option value="">Tous les statuts</option>
+      <option value="active">Actif</option>
+      <option value="upcoming">À venir</option>
+      <option value="finished">Terminé</option>
+    </select>
+  </div>
+
+  <!-- ══ LOADING ══ -->
+  <div class="loading-state" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Chargement des événements...</p>
+  </div>
+
+  <!-- ══ CARDS ÉVÉNEMENTS ══ -->
+  <div class="events-grid" *ngIf="!isLoading">
+    <div class="ev-card" *ngFor="let e of filteredEvents">
+
+      <div class="ev-banner" [style.backgroundImage]="'url(' + posterUrl(e.poster) + ')'">
+        <div class="ev-banner-overlay"></div>
+        <span class="ev-type-badge">{{ e.type }}</span>
+        <span class="ev-status-badge" [class]="'ev-st-' + eventStatus(e)">{{ eventStatusLabel(e) }}</span>
+      </div>
+
+      <div class="ev-body">
+        <h4 class="ev-title">{{ e.title }}</h4>
+        <div class="ev-meta">
+          <span class="ev-meta-row">
+            <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+            {{ e.location || '—' }}
+          </span>
+          <span class="ev-meta-row">
+            <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zm-7-7h5v5h-5z"/></svg>
+            {{ formatDate(e.dateTime) }}
+          </span>
+          <span class="ev-meta-row">
+            <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+            {{ e.participantsCount }} participants
+          </span>
+          <span class="ev-meta-row">
+            <svg viewBox="0 0 24 24"><path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z"/></svg>
+            {{ e.distanceKm }} km
+          </span>
+        </div>
+        <div class="ev-actions">
+          <button class="ev-btn ev-btn-edit" (click)="openEdit(e)">
+            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.46a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+            Modifier
+          </button>
+          <button class="ev-btn ev-btn-del" (click)="openDelete(e)">
+            <svg viewBox="0 0 24 24"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></svg>
+            Supprimer
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" *ngIf="filteredEvents.length === 0 && !isLoading">
+      <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+      <p>Aucun événement trouvé.</p>
+    </div>
+  </div>
+
+  <!-- ══ MODAL CRUD ══ -->
+  <div class="modal-backdrop" *ngIf="modalOpen" (click)="closeModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+
+      <!-- Modal header -->
+      <div class="modal-hdr">
+        <div>
+          <h3 class="modal-title">{{ modalTitle }}</h3>
+          <p class="modal-sub">{{ modalSubtitle }}</p>
+        </div>
+        <div class="modal-hdr-icon" [class.icon-danger]="modalMode === 'delete'">
+          <svg *ngIf="modalMode !== 'delete'" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zm-7-7h5v5h-5z"/></svg>
+          <svg *ngIf="modalMode === 'delete'" viewBox="0 0 24 24"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></svg>
+        </div>
+      </div>
+
+      <!-- Erreur dans modal -->
+      <div class="feedback error modal-error" *ngIf="errorMessage && modalOpen">{{ errorMessage }}</div>
+
+      <!-- Form Create / Edit -->
+      <div class="modal-body" *ngIf="modalMode !== 'delete'">
+
+        <!-- Poster upload -->
+        <div class="poster-field">
+          <label class="poster-label">Affiche / Photo de l'événement</label>
+          <div class="poster-upload" (click)="posterInput.click()">
+            <img *ngIf="posterPreview" [src]="posterPreview" class="poster-preview" alt="Poster" />
+            <div class="poster-placeholder" *ngIf="!posterPreview">
+              <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+              <span>Cliquer pour ajouter une photo</span>
+              <small>JPG, PNG — max 5 Mo</small>
+            </div>
+            <div class="poster-change" *ngIf="posterPreview">
+              <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.46a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+              Changer la photo
+            </div>
+          </div>
+          <input #posterInput type="file" accept="image/*" style="display:none" (change)="onPosterChange($event)" />
+        </div>
+
+        <div class="modal-grid">
+          <div class="mfield mfield-full">
+            <label>Titre de l'événement *</label>
+            <input type="text" [(ngModel)]="formTitle" placeholder="Ex : Marathon Tunis 2027" />
+          </div>
+          <div class="mfield mfield-full">
+            <label>Description</label>
+            <textarea [(ngModel)]="formDescription" rows="2" placeholder="Description optionnelle..."></textarea>
+          </div>
+          <div class="mfield">
+            <label>Type</label>
+            <select [(ngModel)]="formType">
+              <option value="Marathon">Marathon</option>
+              <option value="Trail">Trail</option>
+              <option value="Course 10km">Course 10km</option>
+              <option value="Semi-marathon">Semi-marathon</option>
+              <option value="Sprint">Sprint</option>
+              <option value="Triathlon">Triathlon</option>
+            </select>
+          </div>
+          <div class="mfield">
+            <label>Date et heure *</label>
+            <input type="datetime-local" [(ngModel)]="formDate" class="date-input" />
+          </div>
+          <div class="mfield">
+            <label>Lieu</label>
+            <input type="text" [(ngModel)]="formLocation" placeholder="Ville, lieu" />
+          </div>
+          <div class="mfield">
+            <label>Distance (km) *</label>
+            <input type="number" [(ngModel)]="formDistanceKm" placeholder="10" min="0.1" step="0.1" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Confirm Delete -->
+      <div class="modal-body" *ngIf="modalMode === 'delete'">
+        <div class="delete-confirm">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+          <p>Confirmer la suppression de <strong>{{ selectedEvent?.title }}</strong> ?<br>Cette action est irréversible.</p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="modal-actions">
+        <button class="modal-btn-ghost" (click)="closeModal()" [disabled]="isSaving">Annuler</button>
+        <button class="modal-btn-save" *ngIf="modalMode !== 'delete'" (click)="submitModal()" [disabled]="isSaving">
+          {{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+        <button class="modal-btn-danger" *ngIf="modalMode === 'delete'" (click)="submitModal()" [disabled]="isSaving">
+          {{ isSaving ? 'Suppression...' : 'Supprimer' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

@@ -20,6 +20,9 @@
       <!-- FORM -->
       <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="register-form">
 
+        <div class="feedback success" *ngIf="successMessage">{{ successMessage }}</div>
+        <div class="feedback error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
         <div class="field-group">
           <label for="fullName">Nom complet</label>
           <div class="input-wrapper">
@@ -69,6 +72,22 @@
         </div>
 
         <div class="field-group">
+          <label for="confirmPassword">Confirmer le mot de passe</label>
+          <div class="input-wrapper">
+            <span class="field-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M17 9h-1V7a4 4 0 1 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM10 7a2 2 0 1 1 4 0v2h-4zm2 10a2 2 0 1 1 2-2 2 2 0 0 1-2 2z" />
+              </svg>
+            </span>
+            <input id="confirmPassword" type="password" formControlName="confirmPassword" placeholder="Confirmer le mot de passe" />
+          </div>
+          <small class="error"
+            *ngIf="registerForm.get('confirmPassword')?.invalid && registerForm.get('confirmPassword')?.touched">
+            {{ getError('confirmPassword') }}
+          </small>
+        </div>
+
+        <div class="field-group">
           <label for="phone">Téléphone</label>
           <div class="input-wrapper">
             <span class="field-icon" aria-hidden="true">
@@ -84,7 +103,7 @@
           </small>
         </div>
 
-        <button type="submit" class="submit-btn" [disabled]="registerForm.invalid || isLoading">
+        <button type="submit" class="submit-btn" [disabled]="isLoading">
           {{ isLoading ? 'Inscription en cours...' : "S'inscrire" }}
         </button>
 
